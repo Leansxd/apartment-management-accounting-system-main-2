@@ -29,6 +29,48 @@
         </form>
     </details>
 
+    <details class="panel card">
+        <summary class="card-head"><span class="card-title">Tekrarlayan giderler ({{ $recurring->count() }})</span><span class="text-xs text-slate-500">Her ay onay bekleyen gider olarak yazılır</span></summary>
+        <div class="card-body space-y-4">
+            @if ($recurring->isNotEmpty())
+                <div class="overflow-x-auto">
+                    <table class="table">
+                        <thead><tr><th>Açıklama</th><th>Firma</th><th class="num">Tutar (KDV dahil)</th><th>Fatura günü</th><th>Son dönem</th><th></th></tr></thead>
+                        <tbody>
+                        @foreach ($recurring as $r)
+                            <tr>
+                                <td class="font-medium">{{ $r->description }} <span class="text-xs text-slate-400">{{ $r->category?->name }}</span>@unless ($r->is_active)<span class="badge badge-gray ml-1">Durduruldu</span>@endunless</td>
+                                <td>{{ $r->vendor?->name ?? '—' }}</td>
+                                <td class="num">{{ tl($r->totalCents() / 100) }}</td>
+                                <td>{{ $r->day_of_month >= 31 ? 'Ay sonu' : $r->day_of_month }}</td>
+                                <td>{{ $r->last_generated_period ?? '—' }}</td>
+                                <td class="text-right whitespace-nowrap">
+                                    <form method="POST" action="{{ route('site.expenses.recurring.toggle', [$apartment, $r]) }}" class="inline">@csrf @method('PATCH')<button class="btn btn-secondary btn-sm">{{ $r->is_active ? 'Durdur' : 'Aktifleştir' }}</button></form>
+                                    <x-dash.edit-panel :action="route('site.expenses.recurring.update', [$apartment, $r])">
+                                        @include('site.finance._recurring-fields', ['r' => $r, 'prefix' => "re-{$r->id}-"])
+                                    </x-dash.edit-panel>
+                                    <form method="POST" action="{{ route('site.expenses.recurring.destroy', [$apartment, $r]) }}" class="inline" onsubmit="return confirm('Şablon silinsin mi?')">@csrf @method('DELETE')<button class="btn btn-danger btn-sm">Sil</button></form>
+                                </td>
+                            </tr>
+                        @endforeach
+                        </tbody>
+                    </table>
+                </div>
+                <form method="POST" action="{{ route('site.expenses.recurring.run', $apartment) }}" class="flex flex-wrap items-end gap-2">
+                    @csrf
+                    <div><label class="label" for="re-period">Dönem</label><input class="input" id="re-period" type="month" name="period" value="{{ now()->format('Y-m') }}" required></div>
+                    <button class="btn btn-secondary">Bu dönemin giderlerini yaz</button>
+                </form>
+            @endif
+            <form method="POST" action="{{ route('site.expenses.recurring.store', $apartment) }}" class="space-y-3 border-t border-slate-100 pt-4">
+                @csrf
+                <p class="text-sm font-semibold">Yeni şablon</p>
+                @include('site.finance._recurring-fields', ['r' => null, 'prefix' => 're-new-'])
+                <button class="btn btn-primary">Şablonu kaydet</button>
+            </form>
+        </div>
+    </details>
+
     <x-dash.filters :fields="[['name' => 'vendor_id', 'label' => 'Firma', 'type' => 'select', 'options' => $vendors->pluck('name', 'id')->all()], ['name' => 'category_id', 'label' => 'Kategori', 'type' => 'select', 'options' => $categories->pluck('name', 'id')->all()], ['name' => 'from', 'label' => 'Başlangıç', 'type' => 'date'], ['name' => 'to', 'label' => 'Bitiş', 'type' => 'date'], ['name' => 'q', 'label' => 'Ara', 'type' => 'search', 'placeholder' => 'Açıklama veya fatura no']]" :keep="['status']" />
 
     <section class="card">
