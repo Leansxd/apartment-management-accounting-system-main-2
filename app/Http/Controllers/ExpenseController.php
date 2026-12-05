@@ -10,6 +10,7 @@ use App\Models\Vendor;
 use App\Services\ExchangeRateService;
 use App\Services\FinanceException;
 use App\Services\FinanceService;
+use App\Services\ReportService;
 use App\Support\Money;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -189,6 +190,16 @@ class ExpenseController extends Controller
             'vendors' => $apartment->vendors()->where('is_active', true)->orderBy('name')
                 ->when($request->query('q'), fn ($q, $s) => $q->where('name', 'like', "%{$s}%"))
                 ->withSum('expenses as paid_total', 'paid_amount')->get(),
+        ]);
+    }
+
+    /** Firma cari ekstresi */
+    public function showVendor(Apartment $apartment, Vendor $vendor, ReportService $reports)
+    {
+        return view('site.finance.vendor', [
+            'apartment' => $apartment,
+            'vendor' => $vendor,
+            'statement' => $reports->vendorStatement($vendor),
         ]);
     }
 
