@@ -4,6 +4,7 @@ use App\Models\Apartment;
 use App\Models\User;
 use App\Services\AuditTrail;
 use App\Services\DatabaseBackupService;
+use App\Services\DocumentRenewalService;
 use App\Services\FinanceService;
 use App\Services\InstallService;
 use App\Services\PaymentPromiseService;
@@ -166,8 +167,11 @@ Artisan::command('app:make-admin {email} {--create : Kullanıcı yoksa oluştur}
  * Otomatik seçeneği açık sitelerde aidat ve gecikme zammı borçlarını yazar. Tekrar çalıştırmak güvenlidir.
  * Bir sitedeki hata diğer siteleri durdurmaz; sorunlu site ertesi gece yeniden denenir.
  */
-Artisan::command('app:run-billing', function (FinanceService $finance, RecurringExpenseService $recurring, PaymentPromiseService $promises) {
+Artisan::command('app:run-billing', function (FinanceService $finance, RecurringExpenseService $recurring, PaymentPromiseService $promises, DocumentRenewalService $renewals) {
     $failedSites = 0;
+
+    // Bitişine 30 gün kalan belgeler (poliçe, sözleşme) için görev listesine yenileme görevi
+    Apartment::whereHas('documents', fn ($q) => $q->whereNotNull('expires_on'))->each(fn (Apartment $apartment) => $renewals->createRenewalTasks($apartment));
 
     // Tarihi geçen ödeme sözleri tahsilata göre "tutuldu" / "tutulmadı" olur
     Apartment::whereHas('paymentPromises', fn ($q) => $q->where('status', 'pending'))->each(fn (Apartment $apartment) => $promises->settle($apartment));
