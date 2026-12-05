@@ -225,9 +225,13 @@ class CommunicationController extends Controller
 
     public function reminders(Apartment $apartment, ReportService $reports)
     {
+        $promises = $apartment->paymentPromises()->with('unit.block', 'member')->latest('id')->limit(30)->get();
+
         return view('site.comm.reminders', [
             'apartment' => $apartment,
             'overdue' => $reports->overdueByUnit($apartment),
+            'promises' => $promises,
+            'openPromises' => $promises->where('status', 'pending')->keyBy('unit_id'),
         ]);
     }
 
