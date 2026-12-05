@@ -3,8 +3,8 @@
 namespace App\Services;
 
 use App\Models\Apartment;
-use App\Models\CashTransaction;
 use App\Models\Cashbox;
+use App\Models\CashTransaction;
 use App\Models\Debt;
 use App\Models\Unit;
 use App\Models\Vendor;
@@ -214,8 +214,9 @@ class ReportService
 
         return [
             'rows' => $rows,
-            'invoiced' => round($rows->sum('debit'), 2),
-            'paid' => round($rows->sum('credit'), 2),
+            'invoiced' => round($rows->where('type', 'Fatura')->sum('debit'), 2),
+            // Ödenen: ödemeler eksi iptal edilen ödemeler
+            'paid' => round($rows->sum('credit') - $rows->where('type', 'Ödeme iptali')->sum('debit'), 2),
             'balance' => $running / 100,
         ];
     }
