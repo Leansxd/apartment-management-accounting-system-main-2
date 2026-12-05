@@ -10,6 +10,7 @@
                 <div><label class="label" for="city">Şehir</label><input class="input" id="city" name="city" value="{{ old('city', $apartment->city) }}"></div>
                 <div><label class="label" for="tax_number">Vergi no</label><input class="input" id="tax_number" name="tax_number" value="{{ old('tax_number', $apartment->tax_number) }}"></div>
                 <div class="sm:col-span-2 lg:col-span-4"><label class="label" for="address">Adres</label><input class="input" id="address" name="address" value="{{ old('address', $apartment->address) }}"></div>
+                <div><label class="label" for="expense_approval_limit">Gider onay sınırı (₺)</label><input class="input" id="expense_approval_limit" type="number" step="0.01" min="0" name="expense_approval_limit" value="{{ old('expense_approval_limit', $apartment->expense_approval_limit) }}" placeholder="Kapalı"><p class="text-[11px] text-slate-400 mt-0.5">Bu tutar ve üzerindeki gider, girenden farklı bir yönetici onaylamadan ödenmez.</p></div>
             </div>
             <label class="flex items-start gap-2 text-sm">
                 <input type="checkbox" name="allow_negative_cashbox" value="1" class="mt-0.5 rounded border-slate-300" @checked($apartment->allow_negative_cashbox)>
