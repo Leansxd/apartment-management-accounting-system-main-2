@@ -24,6 +24,7 @@ use App\Http\Controllers\OperationsController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\PayrollController;
 use App\Http\Controllers\PropertyController;
+use App\Http\Controllers\RecurringExpenseController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReservationController;
 use App\Http\Controllers\ResidentPortalController;
@@ -247,6 +248,11 @@ Route::middleware(['auth', 'admin'])->group(function () {
 
         Route::get('/expenses', [ExpenseController::class, 'index'])->name('expenses.index');
         Route::post('/expenses', [ExpenseController::class, 'store'])->name('expenses.store');
+        Route::post('/expenses/recurring', [RecurringExpenseController::class, 'store'])->name('expenses.recurring.store');
+        Route::post('/expenses/recurring/run', [RecurringExpenseController::class, 'run'])->name('expenses.recurring.run');
+        Route::put('/expenses/recurring/{recurringExpense}', [RecurringExpenseController::class, 'update'])->name('expenses.recurring.update');
+        Route::patch('/expenses/recurring/{recurringExpense}', [RecurringExpenseController::class, 'toggle'])->name('expenses.recurring.toggle');
+        Route::delete('/expenses/recurring/{recurringExpense}', [RecurringExpenseController::class, 'destroy'])->name('expenses.recurring.destroy');
         Route::post('/expenses/{expense}/approve', [ExpenseController::class, 'approve'])->name('expenses.approve');
         Route::put('/expenses/{expense}', [ExpenseController::class, 'update'])->name('expenses.update');
         Route::delete('/expenses/{expense}', [ExpenseController::class, 'destroy'])->name('expenses.destroy');
