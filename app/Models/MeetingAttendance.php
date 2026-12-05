@@ -14,5 +14,8 @@ class MeetingAttendance extends Model
         return ['is_proxy' => 'boolean'];
     }
 
-    public function unit(): BelongsTo { return $this->belongsTo(Unit::class)->withTrashed(); }
+    public function unit(): BelongsTo
+    {
+        return $this->belongsTo(Unit::class)->withTrashed();
+    }
 }

@@ -28,5 +28,8 @@ class SecurityEntry extends Model
         return self::STATUSES[$this->kind][$this->status] ?? $this->status;
     }
 
-    public function apartment(): BelongsTo { return $this->belongsTo(Apartment::class); }
+    public function apartment(): BelongsTo
+    {
+        return $this->belongsTo(Apartment::class);
+    }
 }

@@ -15,5 +15,8 @@ class Decision extends Model
         return ['decided_on' => 'date'];
     }
 
-    public function apartment(): BelongsTo { return $this->belongsTo(Apartment::class); }
+    public function apartment(): BelongsTo
+    {
+        return $this->belongsTo(Apartment::class);
+    }
 }

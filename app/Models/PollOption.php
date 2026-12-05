@@ -11,5 +11,8 @@ class PollOption extends Model
 
     protected $guarded = ['id'];
 
-    public function votes(): HasMany { return $this->hasMany(PollVote::class); }
+    public function votes(): HasMany
+    {
+        return $this->hasMany(PollVote::class);
+    }
 }

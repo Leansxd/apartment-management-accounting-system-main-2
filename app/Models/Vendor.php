@@ -15,7 +15,13 @@ class Vendor extends Model
         return ['is_active' => 'boolean'];
     }
 
-    public function expenses(): HasMany { return $this->hasMany(Expense::class); }
+    public function expenses(): HasMany
+    {
+        return $this->hasMany(Expense::class);
+    }
 
-    public function apartment(): BelongsTo { return $this->belongsTo(Apartment::class); }
+    public function apartment(): BelongsTo
+    {
+        return $this->belongsTo(Apartment::class);
+    }
 }

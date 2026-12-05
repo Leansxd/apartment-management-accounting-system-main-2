@@ -18,6 +18,13 @@ class CommonArea extends Model
         return ['hourly_fee' => 'decimal:2', 'requires_approval' => 'boolean', 'is_active' => 'boolean'];
     }
 
-    public function apartment(): BelongsTo { return $this->belongsTo(Apartment::class); }
-    public function reservations(): HasMany { return $this->hasMany(Reservation::class); }
+    public function apartment(): BelongsTo
+    {
+        return $this->belongsTo(Apartment::class);
+    }
+
+    public function reservations(): HasMany
+    {
+        return $this->hasMany(Reservation::class);
+    }
 }
