@@ -19,6 +19,7 @@ class Apartment extends Model
     {
         return [
             'allow_negative_cashbox' => 'boolean',
+            'expense_approval_limit' => 'decimal:2',
             'role_permissions' => 'array',
             'late_fee_enabled' => 'boolean',
             'late_fee_rate' => 'decimal:2',
