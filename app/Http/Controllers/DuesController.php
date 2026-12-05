@@ -52,6 +52,7 @@ class DuesController extends Controller
             'unit_id' => ['required_if:target_type,unit', 'nullable', Rule::exists('units', 'id')->where('apartment_id', $apartment->id)],
             'category_id' => ['nullable', Rule::exists('transaction_categories', 'id')->where('apartment_id', $apartment->id)],
             'due_day' => ['required', 'integer', 'between:1,31'],
+            'vacant_percent' => ['nullable', 'integer', 'between:0,100'],
         ]);
 
         return [
@@ -67,6 +68,7 @@ class DuesController extends Controller
             },
             'category_id' => $data['category_id'] ?? null,
             'due_day' => $data['due_day'],
+            'vacant_percent' => $data['vacant_percent'] ?? 100,
         ];
     }
 
@@ -100,6 +102,9 @@ class DuesController extends Controller
         return $this->attempt(function () use ($apartment, $data, $finance, $request) {
             $r = $finance->generateDues($apartment, $data['period'], $request->user(), $request->boolean('restore_waived'));
             $msg = "{$data['period']}: {$r['created']} borç oluşturuldu, {$r['skipped']} zaten vardı.";
+            if ($r['vacant_exempt']) {
+                $msg .= " {$r['vacant_exempt']} boş daire muaf tutuldu.";
+            }
             if ($r['waived']) {
                 $msg .= " {$r['waived']} borç daha önce silindiği için atlandı.";
             }
