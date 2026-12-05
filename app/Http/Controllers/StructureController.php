@@ -10,6 +10,7 @@ use App\Models\UnitGroup;
 use App\Services\AuditTrail;
 use App\Services\ModuleStatsService;
 use App\Services\ReportService;
+use App\Services\UnitImportService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -84,6 +85,35 @@ class StructureController extends Controller
         $apartment->units()->create($data);
 
         return back()->with('status', 'Daire eklendi.');
+    }
+
+    /** Daire ve sakin listesini CSV'den içe aktarır; hatalı satır varsa hiçbir şey yazılmaz. */
+    public function importUnits(Request $request, Apartment $apartment, UnitImportService $importer)
+    {
+        $request->validate(['file' => ['required', 'file', 'max:5120', 'mimes:csv,txt']]);
+
+        return $this->attempt(function () use ($request, $apartment, $importer) {
+            $r = $importer->import($apartment, $importer->parse((string) file_get_contents($request->file('file')->getRealPath())), $request->user());
+
+            return "İçe aktarıldı: {$r['units_created']} yeni daire, {$r['units_updated']} daire güncellendi, {$r['blocks']} yeni blok, "
+                ."{$r['members']} sakin eklendi".($r['members_skipped'] ? " ({$r['members_skipped']} sakin dairede aynı türde kayıt olduğu için atlandı)" : '').'.';
+        }, '');
+    }
+
+    /** İçe aktarma için örnek CSV (Excel'de açılır) */
+    public function importTemplate(Apartment $apartment)
+    {
+        $rows = [
+            ['Blok', 'Daire No', 'Kat', 'Brüt m2', 'Arsa Payı', 'Kullanım', 'Durum', 'Ad Soyad', 'Tür', 'Telefon', 'E-posta'],
+            ['A', '1', '1', '120', '0,025', 'Konut', 'Dolu', 'Ayşe Yılmaz', 'Mülk Sahibi', '0532 000 00 00', 'ayse@ornek.com'],
+            ['A', '2', '1', '95', '0,020', 'Konut', 'Boş', '', '', '', ''],
+        ];
+        $csv = "\xEF\xBB\xBF".implode("\r\n", array_map(fn ($row) => implode(';', $row), $rows))."\r\n";
+
+        return response($csv, 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="daire-sakin-sablonu.csv"',
+        ]);
     }
 
     /** Bir bloğa 1..N arası daireleri tek seferde ekler (var olan numaralar atlanır) */
