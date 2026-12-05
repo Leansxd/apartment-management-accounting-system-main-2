@@ -258,6 +258,7 @@ Route::middleware(['auth', 'admin'])->group(function () {
         Route::get('/dues', [DuesController::class, 'index'])->name('dues.index');
         Route::post('/dues', [DuesController::class, 'store'])->name('dues.store');
         Route::put('/dues/settings', [DuesController::class, 'settings'])->name('dues.settings');
+        Route::post('/dues/increase', [DuesController::class, 'increase'])->name('dues.increase');
         Route::put('/dues/{duesDefinition}', [DuesController::class, 'update'])->name('dues.update');
         Route::patch('/dues/{duesDefinition}', [DuesController::class, 'toggle'])->name('dues.toggle');
         Route::delete('/dues/{duesDefinition}', [DuesController::class, 'destroy'])->name('dues.destroy');
