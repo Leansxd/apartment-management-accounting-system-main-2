@@ -14,7 +14,7 @@ use Throwable;
 /** Site bildirimleri, e-postaları ve gecikmiş borç hatırlatmaları */
 class ReminderService
 {
-    public function __construct(private ReportService $reports, private AuditTrail $audit) {}
+    public function __construct(private ReportService $reports, private AuditTrail $audit, private PaymentPromiseService $promises) {}
 
     /**
      * Gecikmiş dairelere kendi borç tutarlarını içeren hatırlatma yazar.
@@ -52,7 +52,9 @@ class ReminderService
             return null;
         }
 
-        $overdue = $this->reports->overdueByUnit($apartment);
+        // Ödeme sözü veren ve söz tarihi henüz gelmemiş dairelere otomatik hatırlatma gitmez
+        $promised = $this->promises->unitsWithOpenPromise($apartment);
+        $overdue = $this->reports->overdueByUnit($apartment)->reject(fn ($row) => in_array($row['unit']->id, $promised, true))->values();
         if ($overdue->isEmpty()) {
             return 0;
         }
