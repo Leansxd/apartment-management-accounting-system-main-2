@@ -6,6 +6,7 @@ use App\Services\AuditTrail;
 use App\Services\DatabaseBackupService;
 use App\Services\FinanceService;
 use App\Services\InstallService;
+use App\Services\PaymentPromiseService;
 use App\Services\ProductionCheckService;
 use App\Services\ReconciliationService;
 use App\Services\RecurringExpenseService;
@@ -165,8 +166,11 @@ Artisan::command('app:make-admin {email} {--create : Kullanıcı yoksa oluştur}
  * Otomatik seçeneği açık sitelerde aidat ve gecikme zammı borçlarını yazar. Tekrar çalıştırmak güvenlidir.
  * Bir sitedeki hata diğer siteleri durdurmaz; sorunlu site ertesi gece yeniden denenir.
  */
-Artisan::command('app:run-billing', function (FinanceService $finance, RecurringExpenseService $recurring) {
+Artisan::command('app:run-billing', function (FinanceService $finance, RecurringExpenseService $recurring, PaymentPromiseService $promises) {
     $failedSites = 0;
+
+    // Tarihi geçen ödeme sözleri tahsilata göre "tutuldu" / "tutulmadı" olur
+    Apartment::whereHas('paymentPromises', fn ($q) => $q->where('status', 'pending'))->each(fn (Apartment $apartment) => $promises->settle($apartment));
 
     // Tekrarlayan gider şablonu olan her sitede bu ayın giderleri (onay bekleyen) yazılır
     Apartment::whereHas('recurringExpenses', fn ($q) => $q->where('is_active', true))->each(function (Apartment $apartment) use ($recurring, &$failedSites) {
