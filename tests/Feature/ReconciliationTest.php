@@ -29,4 +29,18 @@ class ReconciliationTest extends TestCase
         $this->assertSame('Kasa bakiyesi', $issues[0]['check']);
         $this->artisan('app:reconcile')->assertExitCode(1);
     }
+
+    public function test_uzlastirma_ekrani_tutarli_ve_sapmali_durumu_gosterir(): void
+    {
+        $manager = $this->admin();
+        $site = $this->site(1, $manager);
+        $box = $this->cashbox($site);
+
+        $this->actingAs($manager)->get(route('site.accounting.reconciliation', $site))->assertOk()->assertSee('Defter tutarlı');
+
+        $box->update(['balance' => 12.34]);
+
+        $this->actingAs($manager)->get(route('site.accounting.reconciliation', $site))->assertOk()
+            ->assertSee('1 sapma bulundu')->assertSee($box->name);
+    }
 }
