@@ -8,6 +8,7 @@ use App\Services\FinanceService;
 use App\Services\InstallService;
 use App\Services\ProductionCheckService;
 use App\Services\ReconciliationService;
+use App\Services\RecurringExpenseService;
 use App\Services\ReminderService;
 use App\Services\TwoFactorService;
 use Illuminate\Support\Facades\Artisan;
@@ -164,8 +165,19 @@ Artisan::command('app:make-admin {email} {--create : Kullanıcı yoksa oluştur}
  * Otomatik seçeneği açık sitelerde aidat ve gecikme zammı borçlarını yazar. Tekrar çalıştırmak güvenlidir.
  * Bir sitedeki hata diğer siteleri durdurmaz; sorunlu site ertesi gece yeniden denenir.
  */
-Artisan::command('app:run-billing', function (FinanceService $finance) {
+Artisan::command('app:run-billing', function (FinanceService $finance, RecurringExpenseService $recurring) {
     $failedSites = 0;
+
+    // Tekrarlayan gider şablonu olan her sitede bu ayın giderleri (onay bekleyen) yazılır
+    Apartment::whereHas('recurringExpenses', fn ($q) => $q->where('is_active', true))->each(function (Apartment $apartment) use ($recurring, &$failedSites) {
+        try {
+            $recurring->generate($apartment, now()->format('Y-m'));
+        } catch (Throwable $e) {
+            report($e);
+            $failedSites++;
+            $this->error("{$apartment->name}: {$e->getMessage()}");
+        }
+    });
 
     Apartment::where('dues_auto_run', true)->orWhere('late_fee_auto_run', true)->each(function (Apartment $apartment) use ($finance, &$failedSites) {
         try {
@@ -183,7 +195,7 @@ Artisan::command('app:run-billing', function (FinanceService $finance) {
     });
 
     return $failedSites === 0 ? 0 : 1;
-})->purpose('Otomatik aidat ve gecikme zammı borçlarını yazar');
+})->purpose('Otomatik aidat, gecikme zammı ve tekrarlayan gider kayıtlarını yazar');
 
 /*
  * Veritabanının sıkıştırılmış yedeğini storage/app/private/backups altına alır, eski yedekleri temizler.
