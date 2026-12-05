@@ -19,11 +19,12 @@
                 <tbody>
                 @forelse ($vendors as $v)
                     <tr>
-                        <td class="font-medium">{{ $v->name }}<span class="block text-xs text-slate-400">{{ $v->address }}</span></td>
+                        <td class="font-medium"><a class="hover:underline" href="{{ route('site.vendors.show', [$apartment, $v]) }}">{{ $v->name }}</a><span class="block text-xs text-slate-400">{{ $v->address }}</span></td>
                         <td class="text-xs">{{ $v->tax_office }} {{ $v->tax_number }}</td>
                         <td class="text-xs">{{ $v->phone }}<br>{{ $v->email }}</td>
                         <td class="num">{{ tl($v->paid_total) }}</td>
                         <td class="text-right whitespace-nowrap">
+                            <a class="btn btn-secondary btn-sm" href="{{ route('site.vendors.show', [$apartment, $v]) }}">Ekstre</a>
                             <details class="inline-block text-left relative">
                                 <summary class="btn btn-secondary btn-sm">Düzenle</summary>
                                 <form method="POST" action="{{ route('site.vendors.update', [$apartment, $v]) }}" class="absolute right-0 z-10 mt-1 w-[32rem] max-w-[90vw] card card-body space-y-3 shadow-lg">
