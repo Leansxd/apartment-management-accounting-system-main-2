@@ -265,6 +265,7 @@ Route::middleware(['auth', 'admin'])->group(function () {
         Route::delete('/expenses/{expense}', [ExpenseController::class, 'destroy'])->name('expenses.destroy');
         Route::get('/vendors', [ExpenseController::class, 'vendors'])->name('vendors.index');
         Route::post('/vendors', [ExpenseController::class, 'storeVendor'])->name('vendors.store');
+        Route::get('/vendors/{vendor}', [ExpenseController::class, 'showVendor'])->name('vendors.show');
         Route::put('/vendors/{vendor}', [ExpenseController::class, 'updateVendor'])->name('vendors.update');
         Route::delete('/vendors/{vendor}', [ExpenseController::class, 'destroyVendor'])->name('vendors.destroy');
 
