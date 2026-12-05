@@ -38,6 +38,7 @@
                 <div data-target-for="block" hidden><label class="label" for="block_id">Blok</label><select class="input" id="block_id" name="block_id">@foreach ($blocks as $b)<option value="{{ $b->id }}">{{ $b->name }}</option>@endforeach</select></div>
                 <div data-target-for="unit" hidden><label class="label" for="unit_id">Daire</label><select class="input" id="unit_id" name="unit_id">@foreach ($units as $u)<option value="{{ $u->id }}">{{ $u->label() }}</option>@endforeach</select></div>
                 <div><label class="label" for="category_id">Kategori</label><select class="input" id="category_id" name="category_id"><option value="">Genel</option>@foreach ($categories as $c)<option value="{{ $c->id }}">{{ $c->name }}</option>@endforeach</select></div>
+                <div><label class="label" for="vacant_percent">Boş dairede (%)</label><input class="input" id="vacant_percent" type="number" min="0" max="100" name="vacant_percent" value="{{ old('vacant_percent', 100) }}"><p class="text-[11px] text-slate-400 mt-0.5">100 tam, 50 yarım, 0 muaf</p></div>
             </div>
             <button class="btn btn-primary">Tanımı kaydet</button>
         </form>
@@ -52,7 +53,7 @@
                     <tr>
                         <td class="font-medium">{{ $d->name }} <span class="text-xs text-slate-400">{{ $d->category?->name }}</span></td>
                         <td>{{ ['sqm' => 'm² başına', 'land_share' => 'Arsa payına göre'][$d->calculation] ?? 'Sabit' }}@if ($d->responsible)<span class="badge badge-gray ml-1">{{ \App\Models\Debt::RESPONSIBLES[$d->responsible] ?? '' }}</span>@endif</td>
-                        <td class="num">{{ tl($d->amount) }}</td>
+                        <td class="num">{{ tl($d->amount) }}@if ($d->vacant_percent < 100)<span class="block text-[11px] text-slate-400">boşta %{{ $d->vacant_percent }}</span>@endif</td>
                         <td>@switch($d->target_type)
                                 @case('block') {{ $blocks->firstWhere('id', $d->target_id)?->name }} Blok @break
                                 @case('unit') <x-unit-link :unit="$units->firstWhere('id', $d->target_id)" fallback="" /> @break
@@ -73,6 +74,7 @@
                                     <div><label class="label" for="du-cat-{{ $d->id }}">Kategori</label><select class="input" id="du-cat-{{ $d->id }}" name="category_id"><option value="">Genel</option>@foreach ($categories as $c)<option value="{{ $c->id }}" @selected($c->id === $d->category_id)>{{ $c->name }}</option>@endforeach</select></div>
                                     <div><label class="label" for="du-target-{{ $d->id }}">Hedef</label><select class="input" id="du-target-{{ $d->id }}" name="target_type">@foreach (['all' => 'Tüm daireler', 'block' => 'Blok', 'unit' => 'Daire'] as $k => $v)<option value="{{ $k }}" @selected($d->target_type === $k)>{{ $v }}</option>@endforeach</select></div>
                                     <div><label class="label" for="du-block-{{ $d->id }}">Blok (hedef bloksa)</label><select class="input" id="du-block-{{ $d->id }}" name="block_id"><option value="">—</option>@foreach ($blocks as $b)<option value="{{ $b->id }}" @selected($d->target_type === 'block' && $d->target_id === $b->id)>{{ $b->name }}</option>@endforeach</select></div>
+                                    <div><label class="label" for="du-vac-{{ $d->id }}">Boş dairede (%)</label><input class="input" id="du-vac-{{ $d->id }}" type="number" min="0" max="100" name="vacant_percent" value="{{ $d->vacant_percent }}"></div>
                                     <div class="sm:col-span-2"><label class="label" for="du-unit-{{ $d->id }}">Daire (hedef daireyse)</label><select class="input" id="du-unit-{{ $d->id }}" name="unit_id"><option value="">—</option>@foreach ($units as $u)<option value="{{ $u->id }}" @selected($d->target_type === 'unit' && $d->target_id === $u->id)>{{ $u->label() }}</option>@endforeach</select></div>
                                 </div>
                                 <p class="text-xs text-slate-500">Yeni değerler sonraki üretimlerde geçerlidir, yazılmış borçlar değişmez.</p>
