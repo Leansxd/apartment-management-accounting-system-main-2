@@ -144,8 +144,9 @@ class FinanceService
      * Aktif aidat tanımlarından dönem borçlarını üretir. Borç anahtarı (dönem + tanım + daire)
      * sabittir: aynı dönemi tekrar çalıştırmak mükerrer borç oluşturmaz. Silinerek vazgeçilen borçlar
      * yeniden yazılmaz; $restoreWaived verilirse bu dönemin silinen borçları da üretilir.
+     * Boş dairelere tanımdaki boş daire oranı uygulanır (0 ise muaf).
      *
-     * @return array{created:int, skipped:int, waived:int, failed:array, skipped_no_area:array<int,string>}
+     * @return array{created:int, skipped:int, waived:int, vacant_exempt:int, failed:array, skipped_no_area:array<int,string>}
      */
     public function generateDues(Apartment $apartment, string $period, ?User $by = null, bool $restoreWaived = false): array
     {
@@ -159,7 +160,7 @@ class FinanceService
         }
 
         $units = $apartment->units()->with('block')->get();
-        $report = ['created' => 0, 'skipped' => 0, 'waived' => 0, 'failed' => [], 'skipped_no_area' => []];
+        $report = ['created' => 0, 'skipped' => 0, 'waived' => 0, 'vacant_exempt' => 0, 'failed' => [], 'skipped_no_area' => []];
 
         foreach ($definitions as $def) {
             if ($restoreWaived) {
@@ -196,6 +197,14 @@ class FinanceService
                         continue;
                     }
                     $amount = $landShares[$unit->id];
+                }
+                if ($unit->status === 'Boş' && $def->vacant_percent < 100) {
+                    $amount = $def->vacantAmount($amount);
+                    if ($amount <= 0) {
+                        $report['vacant_exempt']++;
+
+                        continue;
+                    }
                 }
                 if ($amount <= 0) {
                     continue;
