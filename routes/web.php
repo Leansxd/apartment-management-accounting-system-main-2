@@ -22,6 +22,7 @@ use App\Http\Controllers\MemberController;
 use App\Http\Controllers\MeterBillController;
 use App\Http\Controllers\OperationsController;
 use App\Http\Controllers\PasswordResetController;
+use App\Http\Controllers\PaymentPromiseController;
 use App\Http\Controllers\PayrollController;
 use App\Http\Controllers\PropertyController;
 use App\Http\Controllers\RecurringExpenseController;
@@ -228,6 +229,8 @@ Route::middleware(['auth', 'admin'])->group(function () {
         Route::post('/transactions/{cashTransaction}/reverse', [DebtActionController::class, 'reverse'])->name('transactions.reverse');
         Route::get('/transactions/{cashTransaction}/receipt', [DebtActionController::class, 'receipt'])->name('transactions.receipt');
         Route::get('/collections', [FinanceController::class, 'collections'])->name('collections.index');
+        Route::post('/collections/promises', [PaymentPromiseController::class, 'store'])->name('collections.promises.store');
+        Route::patch('/collections/promises/{paymentPromise}/cancel', [PaymentPromiseController::class, 'cancel'])->name('collections.promises.cancel');
         Route::post('/collections', [FinanceController::class, 'collect'])->name('collections.store');
         Route::get('/cashboxes', [FinanceController::class, 'cashboxes'])->name('cashboxes.index');
         Route::post('/cashboxes', [FinanceController::class, 'storeCashbox'])->name('cashboxes.store');
