@@ -61,6 +61,14 @@
                     </div>
                     <button class="btn btn-secondary">Toplu ekle</button>
                 </form>
+
+                <form method="POST" enctype="multipart/form-data" action="{{ route('site.units.import', $apartment) }}" class="rounded-lg bg-slate-50 p-4 space-y-3">
+                    @csrf
+                    <p class="text-sm font-medium text-slate-700">Excel / CSV'den daire ve sakin aktar</p>
+                    <p class="text-xs text-slate-500">Sütunlar: Blok, Daire No (zorunlu), Kat, Brüt m2, Arsa Payı, Kullanım, Durum, Ad Soyad, Tür (Mülk Sahibi / Kiracı), Telefon, E-posta. Olmayan bloklar ve daireler açılır; hatalı satır varsa hiçbir şey yazılmaz. <a class="underline" href="{{ route('site.units.import-template', $apartment) }}">Örnek şablonu indir</a></p>
+                    <div><label class="label" for="import-file">CSV dosyası *</label><input class="input" id="import-file" type="file" name="file" accept=".csv,.txt" required></div>
+                    <button class="btn btn-secondary">İçe aktar</button>
+                </form>
             </div>
         </section>
     </div>
