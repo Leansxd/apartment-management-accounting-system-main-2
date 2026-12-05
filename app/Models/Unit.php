@@ -54,4 +54,9 @@ class Unit extends Model
     {
         return trim(($this->block?->name ?? '').'-'.$this->unit_no, '-');
     }
+
+    public function paymentPromises(): HasMany
+    {
+        return $this->hasMany(PaymentPromise::class);
+    }
 }
