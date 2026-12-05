@@ -18,6 +18,7 @@ class Expense extends Model
             'paid_amount' => 'decimal:2',
             'invoice_date' => 'date',
             'approved_at' => 'datetime',
+            'authorized_at' => 'datetime',
         ];
     }
 
@@ -25,6 +26,22 @@ class Expense extends Model
     public function remainingAmount(): float
     {
         return round((float) $this->total_amount - (float) $this->paid_amount, 2);
+    }
+
+    /**
+     * Sitede onay sınırı varsa ve KDV dahil tutar sınıra eşit / üstündeyse gider, ödenmeden önce giren kişiden
+     * farklı bir yöneticinin onayını bekler.
+     */
+    public function needsAuthorization(): bool
+    {
+        $limit = $this->apartment?->expense_approval_limit;
+
+        return $limit !== null && (float) $limit > 0 && (float) $this->total_amount >= (float) $limit && $this->authorized_at === null;
+    }
+
+    public function authorizer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'authorized_by');
     }
 
     public function isPartiallyPaid(): bool
