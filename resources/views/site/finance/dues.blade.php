@@ -44,6 +44,26 @@
         </form>
     </details>
 
+    @if ($definitions->isNotEmpty())
+        <details class="panel card">
+            <summary class="card-head"><span class="card-title">Toplu aidat artışı</span><span class="text-xs text-slate-500">Yazılmış borçlar değişmez</span></summary>
+            <form method="POST" action="{{ route('site.dues.increase', $apartment) }}" class="card-body space-y-4" onsubmit="return confirm('Seçilen tanımların tutarı güncellensin mi?')">
+                @csrf
+                <div class="form-grid">
+                    <div><label class="label" for="inc-mode">Artış türü</label><select class="input" id="inc-mode" name="mode"><option value="percent">Yüzde (%)</option><option value="fixed">Sabit tutar (₺)</option></select></div>
+                    <div><label class="label" for="inc-value">Artış *</label><input class="input" id="inc-value" type="number" step="0.01" min="0.01" max="1000000" name="value" required placeholder="ör. 25"></div>
+                    <div><label class="label" for="inc-round">Yuvarla</label><select class="input" id="inc-round" name="round_to"><option value="0">Yuvarlama yok</option><option value="1">1 ₺</option><option value="5">5 ₺</option><option value="10">10 ₺</option><option value="50">50 ₺</option></select></div>
+                </div>
+                <fieldset class="space-y-1"><legend class="label">Tanımlar</legend>
+                    @foreach ($definitions as $d)
+                        <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="definition_ids[]" value="{{ $d->id }}" @checked($d->is_active)> {{ $d->name }} <span class="text-slate-400">{{ tl($d->amount) }}</span></label>
+                    @endforeach
+                </fieldset>
+                <button class="btn btn-primary">Artışı uygula</button>
+            </form>
+        </details>
+    @endif
+
     <section class="card">
         <div class="overflow-x-auto">
             <table class="table">
