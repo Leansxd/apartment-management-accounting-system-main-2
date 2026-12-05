@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Apartment;
 use App\Services\AccountingReportService;
+use App\Services\ReconciliationService;
 use App\Support\SpreadsheetExport;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -27,6 +28,15 @@ class AccountingReportController extends Controller
         }
 
         return view('site.accounting.trial-balance', ['apartment' => $apartment, 'tb' => $tb, 'from' => $from, 'to' => $to]);
+    }
+
+    /** Yevmiye ile kasa, daire borcu ve avans bakiyelerinin karşılaştırması (gece çalışan app:reconcile'ın ekranı) */
+    public function reconciliation(Apartment $apartment, ReconciliationService $reconciliation)
+    {
+        return view('site.accounting.reconciliation', [
+            'apartment' => $apartment,
+            'issues' => collect($reconciliation->discrepancies($apartment)),
+        ]);
     }
 
     public function cashBook(Request $request, Apartment $apartment)
