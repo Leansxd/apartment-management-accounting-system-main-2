@@ -38,6 +38,7 @@ class ExpenseController extends Controller
             'cashboxes' => $apartment->activeCashboxes()->orderBy('name')->get(),
             'units' => $apartment->units()->with('block')->get()->sortBy(fn ($u) => [$u->block?->name, (int) $u->unit_no])->values(),
             'rateSuggestions' => $rates->suggestions($apartment),
+            'recurring' => $apartment->recurringExpenses()->with('vendor', 'category')->orderBy('description')->get(),
             'status' => $status,
         ]);
     }
