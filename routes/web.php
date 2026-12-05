@@ -253,6 +253,7 @@ Route::middleware(['auth', 'admin'])->group(function () {
         Route::put('/expenses/recurring/{recurringExpense}', [RecurringExpenseController::class, 'update'])->name('expenses.recurring.update');
         Route::patch('/expenses/recurring/{recurringExpense}', [RecurringExpenseController::class, 'toggle'])->name('expenses.recurring.toggle');
         Route::delete('/expenses/recurring/{recurringExpense}', [RecurringExpenseController::class, 'destroy'])->name('expenses.recurring.destroy');
+        Route::post('/expenses/{expense}/authorize', [ExpenseController::class, 'authorizePayment'])->name('expenses.authorize');
         Route::post('/expenses/{expense}/approve', [ExpenseController::class, 'approve'])->name('expenses.approve');
         Route::put('/expenses/{expense}', [ExpenseController::class, 'update'])->name('expenses.update');
         Route::delete('/expenses/{expense}', [ExpenseController::class, 'destroy'])->name('expenses.destroy');
