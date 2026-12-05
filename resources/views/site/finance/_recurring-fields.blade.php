@@ -1,0 +1,8 @@
+<div class="grid gap-3 sm:grid-cols-2">
+    <div class="sm:col-span-2"><label class="label" for="{{ $prefix }}desc">Açıklama *</label><input class="input" id="{{ $prefix }}desc" name="description" maxlength="150" value="{{ $r?->description }}" required placeholder="ör. Asansör aylık bakım"></div>
+    <div><label class="label" for="{{ $prefix }}vendor">Firma</label><select class="input" id="{{ $prefix }}vendor" name="vendor_id"><option value="">—</option>@foreach ($vendors as $v)<option value="{{ $v->id }}" @selected($r?->vendor_id === $v->id)>{{ $v->name }}</option>@endforeach</select></div>
+    <div><label class="label" for="{{ $prefix }}cat">Kategori</label><select class="input" id="{{ $prefix }}cat" name="category_id"><option value="">—</option>@foreach ($categories as $c)<option value="{{ $c->id }}" @selected($r?->category_id === $c->id)>{{ $c->name }}</option>@endforeach</select></div>
+    <div><label class="label" for="{{ $prefix }}amount">Tutar (KDV hariç) *</label><input class="input" id="{{ $prefix }}amount" type="number" step="0.01" min="0.01" name="amount" value="{{ $r?->amount }}" required></div>
+    <div><label class="label" for="{{ $prefix }}vat">KDV</label><select class="input" id="{{ $prefix }}vat" name="vat_rate">@foreach ([0, 1, 10, 20] as $rate)<option value="{{ $rate }}" @selected(($r?->vat_rate ?? 20) === $rate)>%{{ $rate }}</option>@endforeach</select></div>
+    <div><label class="label" for="{{ $prefix }}day">Fatura günü *</label><input class="input" id="{{ $prefix }}day" type="number" min="1" max="31" name="day_of_month" value="{{ $r?->day_of_month ?? 1 }}" required></div>
+</div>
