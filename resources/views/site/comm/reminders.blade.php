@@ -35,7 +35,14 @@
                         <td class="num">{{ $row['count'] }}</td>
                         <td>{{ $row['oldest'] }}</td>
                         <td class="num font-semibold text-rose-600">{{ tl($row['total']) }}</td>
-                        <td class="text-right"><a class="btn btn-secondary btn-sm" href="{{ route('site.collections.index', [$apartment, 'unit_id' => $row['unit']->id]) }}">Tahsil et</a></td>
+                        <td class="text-right whitespace-nowrap">
+                            @if ($promise = $openPromises->get($row['unit']->id))
+                                <span class="badge badge-blue" title="{{ $promise->note }}">Söz: {{ tl($promise->amount) }} · {{ $promise->promised_on->format('d.m.Y') }}</span>
+                            @else
+                                <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('promise-{{ $row['unit']->id }}').showModal()">Söz al</button>
+                            @endif
+                            <a class="btn btn-secondary btn-sm" href="{{ route('site.collections.index', [$apartment, 'unit_id' => $row['unit']->id]) }}">Tahsil et</a>
+                        </td>
                     </tr>
                 @empty
                     <tr><td colspan="8" class="text-center text-slate-500">Vadesi geçmiş borç yok. 🎉</td></tr>
@@ -44,4 +51,46 @@
             </table>
         </div>
     </form>
+
+    @foreach ($overdue as $row)
+        @continue($openPromises->has($row['unit']->id))
+        <dialog id="promise-{{ $row['unit']->id }}" class="m-auto w-96 max-w-[92vw] bg-transparent p-0 backdrop:bg-slate-900/50">
+            <form method="POST" action="{{ route('site.collections.promises.store', $apartment) }}" class="card card-body space-y-3">
+                @csrf
+                <input type="hidden" name="unit_id" value="{{ $row['unit']->id }}">
+                <p class="font-semibold">{{ $row['unit']->label() }} · ödeme sözü</p>
+                <div><label class="label" for="pp-member-{{ $row['unit']->id }}">Söz veren</label><select class="input" id="pp-member-{{ $row['unit']->id }}" name="member_id"><option value="">—</option>@foreach ($row['unit']->members as $m)<option value="{{ $m->id }}">{{ $m->full_name }}</option>@endforeach</select></div>
+                <div class="grid gap-3 sm:grid-cols-2">
+                    <div><label class="label" for="pp-amount-{{ $row['unit']->id }}">Tutar (₺) *</label><input class="input" id="pp-amount-{{ $row['unit']->id }}" type="number" step="0.01" min="0.01" name="amount" value="{{ $row['total'] }}" required></div>
+                    <div><label class="label" for="pp-date-{{ $row['unit']->id }}">Söz tarihi *</label><input class="input" id="pp-date-{{ $row['unit']->id }}" type="date" min="{{ today()->toDateString() }}" name="promised_on" value="{{ today()->addWeek()->toDateString() }}" required></div>
+                </div>
+                <div><label class="label" for="pp-note-{{ $row['unit']->id }}">Not</label><input class="input" id="pp-note-{{ $row['unit']->id }}" name="note" maxlength="255" placeholder="ör. telefonla görüşüldü"></div>
+                <div class="flex justify-end gap-2"><button type="button" class="btn btn-secondary" onclick="this.closest('dialog').close()">Vazgeç</button><button class="btn btn-primary">Kaydet</button></div>
+            </form>
+        </dialog>
+    @endforeach
+
+    <section class="card">
+        <div class="card-head"><h2 class="card-title">Ödeme sözleri</h2><span class="text-xs text-slate-500">Söz tarihi geçince tahsilata göre sonuçlanır</span></div>
+        <div class="overflow-x-auto">
+            <table class="table">
+                <thead><tr><th>Daire</th><th>Söz veren</th><th class="num">Tutar</th><th>Tarih</th><th>Durum</th><th class="num">Ödenen</th><th></th></tr></thead>
+                <tbody>
+                @forelse ($promises as $p)
+                    <tr>
+                        <td class="font-medium"><x-unit-link :unit="$p->unit" /></td>
+                        <td>{{ $p->member?->full_name ?? '—' }}<span class="block text-xs text-slate-400">{{ $p->note }}</span></td>
+                        <td class="num">{{ tl($p->amount) }}</td>
+                        <td>{{ $p->promised_on->format('d.m.Y') }}</td>
+                        <td><span class="badge {{ ['pending' => 'badge-blue', 'kept' => 'badge-green', 'broken' => 'badge-red', 'cancelled' => 'badge-gray'][$p->status] }}">{{ \App\Models\PaymentPromise::STATUSES[$p->status] }}</span></td>
+                        <td class="num">{{ $p->status === 'pending' ? '—' : tl($p->paid_amount) }}</td>
+                        <td class="text-right">@if ($p->isOpen())<form method="POST" action="{{ route('site.collections.promises.cancel', [$apartment, $p]) }}" class="inline">@csrf @method('PATCH')<button class="btn btn-secondary btn-sm">İptal</button></form>@endif</td>
+                    </tr>
+                @empty
+                    <tr><td colspan="7" class="text-center text-slate-500">Henüz ödeme sözü yok.</td></tr>
+                @endforelse
+                </tbody>
+            </table>
+        </div>
+    </section>
 </x-layout>
