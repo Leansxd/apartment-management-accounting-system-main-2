@@ -55,6 +55,7 @@
             ['Mizan Tablosu', 'site.accounting.trial-balance', 'layout-list', false],
             ['Mali Durum / Bilanço', 'site.accounting.balance-sheet', 'bar-chart-3', false],
             ['Alacak Yaşlandırma', 'site.accounting.aging', 'clock', false],
+            ['Defter Uzlaştırma', 'site.accounting.reconciliation', 'check-circle-2', false],
             ['Bütçe & Gerçekleşen', 'site.budget.index', 'piggy-bank', false],
         ]],
         ['Gider, Tedarikçi & İK', 'receipt', 'site.expenses.index', $is('site.expenses.*', 'site.vendors.*', 'site.staff.*', 'site.payroll.*'), [
