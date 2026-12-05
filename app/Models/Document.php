@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Document extends Model
 {
@@ -19,6 +20,12 @@ class Document extends Model
     public function apartment(): BelongsTo
     {
         return $this->belongsTo(Apartment::class);
+    }
+
+    /** Süresi dolmak üzere olduğu için açılan yenileme görevleri */
+    public function renewalTasks(): HasMany
+    {
+        return $this->hasMany(Task::class);
     }
 
     public function uploader(): BelongsTo
