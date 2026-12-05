@@ -47,6 +47,7 @@ class OperationsController extends Controller
             'priority' => ['required', Rule::in(array_keys(Task::PRIORITIES))],
             'category' => ['required', Rule::in(array_keys(Task::CATEGORIES))],
             'due_date' => ['nullable', 'date'],
+            'repeat_months' => ['nullable', Rule::in(array_keys(Task::REPEATS))],
         ]));
 
         return back()->with('status', 'Görev oluşturuldu.');
@@ -60,8 +61,9 @@ class OperationsController extends Controller
         ]);
         $data['completed_at'] = $data['status'] === 'completed' ? ($task->completed_at ?? now()) : null;
         $task->update($data);
+        $next = $task->status === 'completed' ? $task->scheduleNext() : null;
 
-        return back()->with('status', 'Görev güncellendi.');
+        return back()->with('status', 'Görev güncellendi.'.($next ? " Bir sonraki görev {$next->due_date->format('d.m.Y')} için açıldı." : ''));
     }
 
     public function destroyTask(Apartment $apartment, Task $task)
