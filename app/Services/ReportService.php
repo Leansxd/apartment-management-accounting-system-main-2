@@ -3,9 +3,11 @@
 namespace App\Services;
 
 use App\Models\Apartment;
+use App\Models\CashTransaction;
 use App\Models\Cashbox;
 use App\Models\Debt;
 use App\Models\Unit;
+use App\Models\Vendor;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -175,6 +177,47 @@ class ReportService
         }
 
         return ' ('.Money::formatIn(round((float) $tryAmount / (float) $rate, 2), $currency).' × '.Money::formatRate($rate).')';
+    }
+
+    /**
+     * Tedarikçi cari ekstresi: faturalar (borcumuz artar), ödemeler (azalır) ve ödeme iptalleri (yeniden artar),
+     * tarih sırasıyla ve yürüyen bakiyeyle. Bakiye, firmaya ödenmemiş KDV dahil tutardır.
+     *
+     * @return array{rows: Collection<int, array{date: CarbonImmutable, type: string, description: string, debit: float, credit: float, balance: float, expense_id: int|null, transaction_id: int|null}>, invoiced: float, paid: float, balance: float}
+     */
+    public function vendorStatement(Vendor $vendor): array
+    {
+        $expenses = $vendor->expenses()->get();
+        $events = $expenses->map(fn ($e) => [
+            'date' => CarbonImmutable::parse($e->invoice_date ?? $e->created_at), 'order' => $e->created_at, 'type' => 'Fatura',
+            'description' => trim($e->description.($e->invoice_no ? " (Fatura: {$e->invoice_no})" : '')),
+            'debit' => Money::cents($e->total_amount), 'credit' => 0, 'expense_id' => $e->id, 'transaction_id' => null,
+        ]);
+        $payments = CashTransaction::whereIn('expense_id', $expenses->pluck('id'))->whereIn('sub_type', ['invoice', 'reversal'])->get();
+        foreach ($payments as $tx) {
+            $isPayment = $tx->sub_type === 'invoice';
+            $events->push([
+                'date' => CarbonImmutable::parse($tx->created_at), 'order' => $tx->created_at, 'type' => $isPayment ? 'Ödeme' : 'Ödeme iptali',
+                'description' => $tx->description, 'debit' => $isPayment ? 0 : Money::cents($tx->amount),
+                'credit' => $isPayment ? Money::cents($tx->amount) : 0, 'expense_id' => $tx->expense_id, 'transaction_id' => $tx->id,
+            ]);
+        }
+
+        $running = 0;
+        $rows = $events->sortBy([['date', 'asc'], ['order', 'asc']])->values()->map(function (array $event) use (&$running) {
+            $running += $event['debit'] - $event['credit'];
+
+            return ['date' => $event['date'], 'type' => $event['type'], 'description' => $event['description'],
+                'debit' => $event['debit'] / 100, 'credit' => $event['credit'] / 100, 'balance' => $running / 100,
+                'expense_id' => $event['expense_id'], 'transaction_id' => $event['transaction_id']];
+        });
+
+        return [
+            'rows' => $rows,
+            'invoiced' => round($rows->sum('debit'), 2),
+            'paid' => round($rows->sum('credit'), 2),
+            'balance' => $running / 100,
+        ];
     }
 
     /** Daire hesap ekstresi: borç ve ödemeler tarih sırasıyla, yürüyen bakiyeyle */
