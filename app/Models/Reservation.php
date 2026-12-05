@@ -16,11 +16,30 @@ class Reservation extends Model
         return ['date' => 'date', 'fee' => 'decimal:2'];
     }
 
-    public function apartment(): BelongsTo { return $this->belongsTo(Apartment::class); }
-    public function area(): BelongsTo { return $this->belongsTo(CommonArea::class, 'common_area_id'); }
-    public function unit(): BelongsTo { return $this->belongsTo(Unit::class)->withTrashed(); }
-    public function user(): BelongsTo { return $this->belongsTo(User::class); }
-    public function debt(): BelongsTo { return $this->belongsTo(Debt::class); }
+    public function apartment(): BelongsTo
+    {
+        return $this->belongsTo(Apartment::class);
+    }
+
+    public function area(): BelongsTo
+    {
+        return $this->belongsTo(CommonArea::class, 'common_area_id');
+    }
+
+    public function unit(): BelongsTo
+    {
+        return $this->belongsTo(Unit::class)->withTrashed();
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function debt(): BelongsTo
+    {
+        return $this->belongsTo(Debt::class);
+    }
 
     /** Başlangıcı geçmemiş ve iptal/ret olmamış rezervasyon */
     public function isUpcoming(): bool

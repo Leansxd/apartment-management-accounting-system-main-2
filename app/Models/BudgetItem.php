@@ -14,5 +14,8 @@ class BudgetItem extends Model
         return ['amount' => 'decimal:2'];
     }
 
-    public function category(): BelongsTo { return $this->belongsTo(TransactionCategory::class); }
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(TransactionCategory::class);
+    }
 }

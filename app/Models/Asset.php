@@ -22,8 +22,15 @@ class Asset extends Model
         ];
     }
 
-    public function apartment(): BelongsTo { return $this->belongsTo(Apartment::class); }
-    public function vendor(): BelongsTo { return $this->belongsTo(Vendor::class); }
+    public function apartment(): BelongsTo
+    {
+        return $this->belongsTo(Apartment::class);
+    }
+
+    public function vendor(): BelongsTo
+    {
+        return $this->belongsTo(Vendor::class);
+    }
 
     /** Birikmiş amortisman (kuruş). Hurda değeri aşılmaz; elden çıkarılan demirbaşta elden çıkış tarihine kadardır. */
     public function accumulatedDepreciation(?CarbonInterface $asOf = null): int

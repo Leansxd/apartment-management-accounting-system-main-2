@@ -10,7 +10,13 @@ class UnitGroup extends Model
 {
     protected $guarded = ['id'];
 
-    public function units(): BelongsToMany { return $this->belongsToMany(Unit::class, 'unit_group_unit'); }
+    public function units(): BelongsToMany
+    {
+        return $this->belongsToMany(Unit::class, 'unit_group_unit');
+    }
 
-    public function apartment(): BelongsTo { return $this->belongsTo(Apartment::class); }
+    public function apartment(): BelongsTo
+    {
+        return $this->belongsTo(Apartment::class);
+    }
 }

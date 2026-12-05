@@ -19,7 +19,13 @@ class Staff extends Model
         return ['salary' => 'decimal:2', 'start_date' => 'date'];
     }
 
-    public function tasks(): HasMany { return $this->hasMany(Task::class); }
+    public function tasks(): HasMany
+    {
+        return $this->hasMany(Task::class);
+    }
 
-    public function apartment(): BelongsTo { return $this->belongsTo(Apartment::class); }
+    public function apartment(): BelongsTo
+    {
+        return $this->belongsTo(Apartment::class);
+    }
 }

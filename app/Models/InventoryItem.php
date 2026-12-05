@@ -16,5 +16,8 @@ class InventoryItem extends Model
         return $this->quantity <= $this->min_stock;
     }
 
-    public function apartment(): BelongsTo { return $this->belongsTo(Apartment::class); }
+    public function apartment(): BelongsTo
+    {
+        return $this->belongsTo(Apartment::class);
+    }
 }

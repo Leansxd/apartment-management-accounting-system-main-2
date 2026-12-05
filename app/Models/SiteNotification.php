@@ -13,12 +13,18 @@ class SiteNotification extends Model
 
     protected $guarded = ['id'];
 
-    public function unit(): BelongsTo { return $this->belongsTo(Unit::class)->withTrashed(); }
+    public function unit(): BelongsTo
+    {
+        return $this->belongsTo(Unit::class)->withTrashed();
+    }
 
     public function readers(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'notification_reads', 'notification_id')->withPivot('read_at');
     }
 
-    public function apartment(): BelongsTo { return $this->belongsTo(Apartment::class); }
+    public function apartment(): BelongsTo
+    {
+        return $this->belongsTo(Apartment::class);
+    }
 }

@@ -9,5 +9,8 @@ class TransactionCategory extends Model
 {
     protected $guarded = ['id'];
 
-    public function apartment(): BelongsTo { return $this->belongsTo(Apartment::class); }
+    public function apartment(): BelongsTo
+    {
+        return $this->belongsTo(Apartment::class);
+    }
 }

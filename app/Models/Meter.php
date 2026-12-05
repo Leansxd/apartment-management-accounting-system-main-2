@@ -17,8 +17,18 @@ class Meter extends Model
         return ['initial_value' => 'decimal:3', 'last_value' => 'decimal:3'];
     }
 
-    public function unit(): BelongsTo { return $this->belongsTo(Unit::class)->withTrashed(); }
-    public function readings(): HasMany { return $this->hasMany(MeterReading::class); }
+    public function unit(): BelongsTo
+    {
+        return $this->belongsTo(Unit::class)->withTrashed();
+    }
 
-    public function apartment(): BelongsTo { return $this->belongsTo(Apartment::class); }
+    public function readings(): HasMany
+    {
+        return $this->hasMany(MeterReading::class);
+    }
+
+    public function apartment(): BelongsTo
+    {
+        return $this->belongsTo(Apartment::class);
+    }
 }

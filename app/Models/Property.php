@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class Property extends Model
 {
     public const CATEGORIES = ['Villa', 'Apartment', 'House', 'Land', 'Office', 'Commercial'];
+
     public const STATUSES = ['active' => 'Yayında', 'sold' => 'Satıldı', 'passive' => 'Pasif'];
 
     protected $guarded = ['id'];
@@ -29,7 +30,10 @@ class Property extends Model
         ];
     }
 
-    public function creator(): BelongsTo { return $this->belongsTo(User::class, 'created_by'); }
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
 
     public function canBeManagedBy(User $user): bool
     {
