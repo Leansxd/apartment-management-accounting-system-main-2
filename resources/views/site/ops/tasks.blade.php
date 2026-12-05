@@ -9,6 +9,7 @@
                 <div class="sm:col-span-2"><label class="label" for="title">Başlık *</label><input class="input" id="title" name="title" value="{{ old('title') }}" required></div>
                 <div><label class="label" for="staff_id">Sorumlu</label><select class="input" id="staff_id" name="staff_id"><option value="">—</option>@foreach ($staff as $s)<option value="{{ $s->id }}">{{ $s->name }} ({{ $s->role }})</option>@endforeach</select></div>
                 <div><label class="label" for="due_date">Son tarih</label><input class="input" id="due_date" type="date" name="due_date" value="{{ old('due_date') }}"></div>
+                <div><label class="label" for="repeat_months">Tekrar</label><select class="input" id="repeat_months" name="repeat_months"><option value="">Tek seferlik</option>@foreach (\App\Models\Task::REPEATS as $months => $label)<option value="{{ $months }}" @selected((int) old('repeat_months') === $months)>{{ $label }}</option>@endforeach</select></div>
                 <div><label class="label" for="priority">Öncelik</label><select class="input" id="priority" name="priority">@foreach (\App\Models\Task::PRIORITIES as $k => $v)<option value="{{ $k }}" @selected($k === 'medium')>{{ $v }}</option>@endforeach</select></div>
                 <div><label class="label" for="category">Kategori</label><select class="input" id="category" name="category">@foreach (\App\Models\Task::CATEGORIES as $k => $v)<option value="{{ $k }}">{{ $v }}</option>@endforeach</select></div>
                 <div class="sm:col-span-2"><label class="label" for="description">Açıklama</label><input class="input" id="description" name="description" value="{{ old('description') }}"></div>
@@ -38,7 +39,7 @@
                             @if ($t->notes)<span class="block text-xs text-slate-400">Not: {{ $t->notes }}</span>@endif</td>
                         <td>{{ $t->staff?->name ?? '—' }}</td>
                         <td><span class="badge {{ ['high' => 'badge-red', 'medium' => 'badge-amber', 'low' => 'badge-gray'][$t->priority] ?? 'badge-gray' }}">{{ \App\Models\Task::PRIORITIES[$t->priority] ?? $t->priority }}</span></td>
-                        <td class="whitespace-nowrap {{ $t->due_date && $t->due_date->isPast() && $t->status !== 'completed' ? 'text-rose-600 font-medium' : '' }}">{{ $t->due_date?->format('d.m.Y') ?? '—' }}</td>
+                        <td class="whitespace-nowrap {{ $t->due_date && $t->due_date->isPast() && $t->status !== 'completed' ? 'text-rose-600 font-medium' : '' }}">{{ $t->due_date?->format('d.m.Y') ?? '—' }}@if ($t->repeat_months)<span class="block text-[11px] text-slate-400">↻ {{ \App\Models\Task::REPEATS[$t->repeat_months] ?? $t->repeat_months.' ayda bir' }}</span>@endif</td>
                         <td>
                             <form method="POST" action="{{ route('site.tasks.update', [$apartment, $t]) }}" class="flex gap-1">
                                 @csrf @method('PATCH')
