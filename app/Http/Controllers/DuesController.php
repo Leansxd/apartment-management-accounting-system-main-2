@@ -6,7 +6,9 @@ use App\Models\Apartment;
 use App\Models\Debt;
 use App\Models\DuesDefinition;
 use App\Services\FinanceService;
+use App\Support\Money;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /** Aidat ve borçlandırma motoru: tanımlar + dönem çalıştırma */
@@ -70,6 +72,52 @@ class DuesController extends Controller
             'due_day' => $data['due_day'],
             'vacant_percent' => $data['vacant_percent'] ?? 100,
         ];
+    }
+
+    /**
+     * Seçilen tanımların tutarını yüzde veya sabit tutar kadar artırır, istenirse yukarı yuvarlar.
+     * Yalnızca sonraki dönemleri etkiler; değişim denetim kaydına yazılır.
+     */
+    public function increase(Request $request, Apartment $apartment, FinanceService $finance)
+    {
+        $data = $request->validate([
+            'definition_ids' => ['required', 'array', 'min:1'],
+            'definition_ids.*' => [Rule::exists('dues_definitions', 'id')->where('apartment_id', $apartment->id)],
+            'mode' => ['required', Rule::in(['percent', 'fixed'])],
+            'value' => ['required', 'numeric', 'min:0.01', 'max:1000000'],
+            'round_to' => ['nullable', Rule::in([0, 1, 5, 10, 50])],
+        ]);
+
+        $changes = DB::transaction(function () use ($apartment, $data) {
+            $changes = [];
+            foreach ($apartment->duesDefinitions()->whereIn('id', $data['definition_ids'])->lockForUpdate()->get() as $definition) {
+                $old = Money::cents($definition->amount);
+                $new = self::increasedAmount($old, $data['mode'], (float) $data['value'], (int) ($data['round_to'] ?? 0));
+                $definition->update(['amount' => Money::decimal($new)]);
+                $changes[] = ['name' => $definition->name, 'old' => Money::decimal($old), 'new' => Money::decimal($new)];
+            }
+
+            return $changes;
+        });
+        $finance->audit($apartment, $request->user(), 'DUES_INCREASE', 'DEBT', null, [
+            'mode' => $data['mode'], 'value' => $data['value'], 'changes' => $changes,
+        ]);
+
+        return back()->with('status', count($changes).' tanımın tutarı güncellendi. Yazılmış borçlar değişmedi.');
+    }
+
+    /** Kuruş cinsinden yeni tutar; $roundTo TL katına yukarı yuvarlar (0 = yuvarlama yok). */
+    public static function increasedAmount(int $cents, string $mode, float $value, int $roundTo = 0): int
+    {
+        $new = $mode === 'percent'
+            ? (int) round($cents * (100 + $value) / 100)
+            : $cents + (int) round($value * 100);
+        if ($roundTo > 0) {
+            $step = $roundTo * 100;
+            $new = (int) (ceil($new / $step) * $step);
+        }
+
+        return $new;
     }
 
     public function toggle(Apartment $apartment, DuesDefinition $duesDefinition)
