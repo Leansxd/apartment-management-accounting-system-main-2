@@ -16,9 +16,7 @@ use Illuminate\Support\Facades\DB;
  */
 class ReservationService
 {
-    public function __construct(private FinanceService $finance)
-    {
-    }
+    public function __construct(private FinanceService $finance) {}
 
     public function book(CommonArea $area, Unit $unit, string $date, string $start, string $end, ?User $by = null, ?string $note = null, bool $forceApprove = false): Reservation
     {
