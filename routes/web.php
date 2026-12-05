@@ -143,6 +143,8 @@ Route::middleware(['auth', 'admin'])->group(function () {
         Route::delete('/blocks/{block}', [StructureController::class, 'destroyBlock'])->name('blocks.destroy');
         Route::post('/units', [StructureController::class, 'storeUnit'])->name('units.store');
         Route::post('/units/bulk', [StructureController::class, 'bulkUnits'])->name('units.bulk');
+        Route::post('/units/import', [StructureController::class, 'importUnits'])->name('units.import');
+        Route::get('/units/import-template', [StructureController::class, 'importTemplate'])->name('units.import-template');
         Route::get('/units/{unit}', [StructureController::class, 'showUnit'])->name('units.show');
         Route::put('/units/{unit}', [StructureController::class, 'updateUnit'])->name('units.update');
         Route::delete('/units/{unit}', [StructureController::class, 'destroyUnit'])->name('units.destroy');
