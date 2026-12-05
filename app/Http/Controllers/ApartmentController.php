@@ -67,8 +67,11 @@ class ApartmentController extends Controller
             'address' => ['nullable', 'string', 'max:255'],
             'city' => ['nullable', 'string', 'max:80'],
             'tax_number' => ['nullable', 'string', 'max:20'],
+            'expense_approval_limit' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
         ]);
         $data['code'] = mb_strtoupper($data['code']);
+        $data['expense_approval_limit'] = filled($data['expense_approval_limit'] ?? null) && (float) $data['expense_approval_limit'] > 0
+            ? $data['expense_approval_limit'] : null;
         $data['allow_negative_cashbox'] = $request->boolean('allow_negative_cashbox');
         $apartment->update($data);
 
