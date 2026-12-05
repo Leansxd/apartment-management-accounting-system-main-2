@@ -97,7 +97,12 @@
                         <td class="num font-semibold">{{ tl($e->total_amount) }}</td>
                         <td>@if ($e->status === 'approved')<span class="badge badge-green">Ödendi · {{ $e->cashbox?->name }}</span>@elseif ($e->isPartiallyPaid())<span class="badge badge-blue">Kısmi ödendi</span><span class="block text-xs text-slate-500">{{ tl($e->paid_amount) }} ödendi · kalan {{ tl($e->remainingAmount()) }}</span>@else<span class="badge badge-amber">Onay bekliyor</span>@endif</td>
                         <td class="text-right whitespace-nowrap">
-                            @if ($e->status === 'pending')
+                            @if ($e->status === 'pending' && $e->needsAuthorization())
+                                <span class="badge badge-amber">2. onay gerekli</span>
+                                @if ($e->created_by !== auth()->id())
+                                    <form method="POST" action="{{ route('site.expenses.authorize', [$apartment, $e]) }}" class="inline">@csrf<button class="btn btn-primary btn-sm">Onayla</button></form>
+                                @endif
+                            @elseif ($e->status === 'pending')
                                 <form method="POST" action="{{ route('site.expenses.approve', [$apartment, $e]) }}" class="inline-flex gap-1">
                                     @csrf
                                     <label class="sr-only" for="ap-{{ $e->id }}">Kasa</label>

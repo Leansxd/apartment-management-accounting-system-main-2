@@ -24,7 +24,7 @@ class ExpenseController extends Controller
 
         return view('site.finance.expenses', [
             'apartment' => $apartment,
-            'expenses' => $apartment->expenses()->with('vendor', 'category', 'cashbox', 'rechargedDebt.unit.block')
+            'expenses' => $apartment->expenses()->with('apartment', 'vendor', 'category', 'cashbox', 'rechargedDebt.unit.block')
                 ->when(in_array($status, ['pending', 'approved'], true), fn ($q) => $q->where('status', $status))
                 ->when($status === 'partial', fn ($q) => $q->where('status', 'pending')->where('paid_amount', '>', 0))
                 ->when($request->integer('vendor_id'), fn ($q, $vendor) => $q->where('vendor_id', $vendor))
