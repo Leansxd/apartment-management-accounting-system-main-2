@@ -133,6 +133,11 @@ class Apartment extends Model
         return $this->hasMany(Expense::class);
     }
 
+    public function paymentPromises(): HasMany
+    {
+        return $this->hasMany(PaymentPromise::class);
+    }
+
     public function recurringExpenses(): HasMany
     {
         return $this->hasMany(RecurringExpense::class);
