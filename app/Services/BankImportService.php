@@ -11,6 +11,7 @@ use App\Models\Expense;
 use App\Models\LedgerEntry;
 use App\Models\Unit;
 use App\Models\User;
+use App\Support\CsvReader;
 use App\Support\Money;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -33,29 +34,13 @@ class BankImportService
      */
     public function parse(string $content): array
     {
-        if (! mb_check_encoding($content, 'UTF-8')) {
-            $content = mb_convert_encoding($content, 'UTF-8', 'Windows-1254');
-        }
-        $content = ltrim($content, "\xEF\xBB\xBF");
-        $lines = array_values(array_filter(preg_split('/\r\n|\r|\n/', $content), fn ($l) => trim($l) !== ''));
-        if (count($lines) < 2) {
+        $csv = CsvReader::read($content);
+        if (count($csv['rows']) < 1) {
             throw new FinanceException('Dosyada başlık ve en az bir satır olmalıdır.');
         }
-
-        $delimiter = collect([';', ',', "\t"])->sortByDesc(fn ($d) => substr_count($lines[0], $d))->first();
-        $header = array_map(fn ($h) => $this->normalize($h), str_getcsv($lines[0], $delimiter));
+        $header = $csv['header'];
         // Adlar öncelik sırasıyla aranır: "İşlem Tarihi" gibi başlıklar açıklama sütunu sanılmasın
-        $col = function (array $names, array $except = []) use ($header): int|false {
-            foreach ($names as $name) {
-                foreach ($header as $index => $title) {
-                    if (! in_array($index, $except, true) && str_contains($title, $name)) {
-                        return $index;
-                    }
-                }
-            }
-
-            return false;
-        };
+        $col = fn (array $names, array $except = []) => CsvReader::column($header, $names, $except);
 
         $date = $col(['tarih', 'date']);
         $desc = $col(['aciklama', 'description', 'islem'], [$date]);
@@ -68,8 +53,7 @@ class BankImportService
         }
 
         $rows = [];
-        foreach (array_slice($lines, 1) as $n => $line) {
-            $cells = str_getcsv($line, $delimiter);
+        foreach ($csv['rows'] as $n => $cells) {
             $when = $this->parseDate($cells[$date] ?? '');
             if (! $when) {
                 throw new FinanceException('Satır '.($n + 2).': tarih anlaşılamadı ("'.($cells[$date] ?? '').'").');
@@ -264,11 +248,8 @@ class BankImportService
         return null;
     }
 
-    /** Küçük harf, Türkçe karakterleri sadeleştir, noktalama boşluk olur. */
     private function normalize(?string $s): string
     {
-        $s = strtr((string) $s, ['İ' => 'i', 'I' => 'i', 'ı' => 'i', 'Ş' => 's', 'ş' => 's', 'Ğ' => 'g', 'ğ' => 'g', 'Ü' => 'u', 'ü' => 'u', 'Ö' => 'o', 'ö' => 'o', 'Ç' => 'c', 'ç' => 'c']);
-
-        return trim(preg_replace('/\s+/', ' ', mb_strtolower($s)));
+        return CsvReader::normalize($s);
     }
 }
