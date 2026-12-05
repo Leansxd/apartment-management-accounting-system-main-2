@@ -145,6 +145,12 @@ class ExpenseController extends Controller
         }, '');
     }
 
+    /** Onay sınırını aşan gideri ödemeye açar (gideri girenden farklı bir yönetici). */
+    public function authorizePayment(Request $request, Apartment $apartment, Expense $expense, FinanceService $finance)
+    {
+        return $this->attempt(fn () => $finance->authorizeExpense($expense, $request->user()), 'Gider onaylandı; artık ödenebilir.');
+    }
+
     /** Yalnızca onaylanmamış (kasaya işlenmemiş) gider silinebilir */
     public function destroy(Request $request, Apartment $apartment, Expense $expense, FinanceService $finance)
     {
