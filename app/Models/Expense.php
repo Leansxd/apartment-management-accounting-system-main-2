@@ -32,6 +32,12 @@ class Expense extends Model
         return $this->status !== 'approved' && (float) $this->paid_amount > 0;
     }
 
+    /** Gider bir tekrarlayan şablondan üretildiyse o şablon */
+    public function recurringExpense(): BelongsTo
+    {
+        return $this->belongsTo(RecurringExpense::class);
+    }
+
     /** Bu giderin (ör. teknik servis faturası) yansıtıldığı daire borcu */
     public function rechargedDebt(): HasOne
     {
