@@ -731,6 +731,28 @@ class FinanceService
         return $debt;
     }
 
+    /**
+     * Onay sınırını aşan gideri ödemeye açar. Onaylayan, gideri girenden farklı bir site yöneticisi olmalıdır.
+     */
+    public function authorizeExpense(Expense $expense, User $by): void
+    {
+        DB::transaction(function () use ($expense, $by) {
+            $expense = Expense::whereKey($expense->id)->lockForUpdate()->firstOrFail();
+            if ($expense->authorized_at) {
+                throw new FinanceException('Bu gider zaten onaylanmış.');
+            }
+            if ($expense->created_by === $by->id) {
+                throw new FinanceException('Gideri giren kişi kendi giderini onaylayamaz; başka bir yönetici onaylamalıdır.');
+            }
+            if ($expense->apartment->roleOf($by) !== 'manager') {
+                throw new FinanceException('Gider onayını yalnızca site yöneticisi verebilir.');
+            }
+            $expense->update(['authorized_by' => $by->id, 'authorized_at' => now()]);
+            $this->audit($expense->apartment, $by, 'AUTHORIZE_EXPENSE', 'EXPENSE', "expense:{$expense->id}",
+                ['description' => $expense->description, 'total' => $expense->total_amount]);
+        });
+    }
+
     /** Bekleyen giderin kalan tutarının tamamını öder: KDV dahil kalan tutar seçilen kasadan düşer. */
     public function approveExpense(Expense $expense, Cashbox $cashbox, ?User $by = null, ?string $exchangeRate = null): void
     {
@@ -751,6 +773,10 @@ class FinanceService
             $expense = Expense::whereKey($expense->id)->lockForUpdate()->firstOrFail();
             if ($expense->status === 'approved') {
                 throw new FinanceException('Bu gider zaten onaylanmış.');
+            }
+            if ($expense->needsAuthorization()) {
+                throw new FinanceException('Bu gider site onay sınırını ('.Money::format($expense->apartment->expense_approval_limit)
+                    .') aşıyor; ödemeden önce gideri girenden farklı bir yönetici onaylamalıdır.');
             }
             $cashbox = Cashbox::whereKey($cashbox->id)->lockForUpdate()->firstOrFail();
             $this->assertCashboxActive($cashbox);
