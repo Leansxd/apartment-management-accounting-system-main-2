@@ -187,6 +187,7 @@ Route::middleware(['auth', 'admin'])->group(function () {
         Route::get('/accounting/cash-book', [AccountingReportController::class, 'cashBook'])->name('accounting.cash-book');
         Route::get('/accounting/balance-sheet', [AccountingReportController::class, 'balanceSheet'])->name('accounting.balance-sheet');
         Route::get('/accounting/aging', [AccountingReportController::class, 'aging'])->name('accounting.aging');
+        Route::get('/accounting/reconciliation', [AccountingReportController::class, 'reconciliation'])->name('accounting.reconciliation');
 
         // Bordro, demirbaş, sayaç faturası
         Route::get('/payroll', [PayrollController::class, 'index'])->name('payroll.index');
