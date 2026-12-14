@@ -7,6 +7,7 @@ use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password as PasswordRule;
@@ -38,7 +39,7 @@ class PasswordResetController extends Controller
         return view('auth.reset-password', ['token' => $token, 'email' => (string) $request->query('email')]);
     }
 
-    /** Şifre değişince beni hatırla çerezi ve mobil oturumlar da geçersiz olur. */
+    /** Şifre değişince açık oturumlar, beni hatırla çerezi ve mobil oturumlar da geçersiz olur. */
     public function reset(Request $request): RedirectResponse
     {
         $credentials = $request->validate([
@@ -50,6 +51,9 @@ class PasswordResetController extends Controller
         $status = Password::reset($credentials, function (User $user, string $password): void {
             $user->forceFill(['password' => $password, 'remember_token' => Str::random(60)])->save();
             $user->tokens()->delete();
+            if (config('session.driver') === 'database') {
+                DB::table(config('session.table'))->where('user_id', $user->id)->delete();
+            }
             event(new PasswordReset($user));
         });
 

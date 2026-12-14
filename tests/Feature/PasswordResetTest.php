@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
@@ -95,6 +96,22 @@ class PasswordResetTest extends TestCase
         $this->assertTrue(Hash::check(self::NEW_PASSWORD, $user->password));
         $this->assertNotSame('eski-token', $user->remember_token);
         $this->assertSame(0, $user->tokens()->count());
+    }
+
+    public function test_sifirlama_kullanicinin_acik_oturumlarini_kapatir(): void
+    {
+        config(['session.driver' => 'database']);
+        $user = User::factory()->create();
+        $other = User::factory()->create();
+        DB::table('sessions')->insert([
+            ['id' => 'saldirgan-oturumu', 'user_id' => $user->id, 'payload' => '', 'last_activity' => now()->timestamp],
+            ['id' => 'baska-kullanici', 'user_id' => $other->id, 'payload' => '', 'last_activity' => now()->timestamp],
+        ]);
+
+        $this->post(route('password.update'), $this->resetForm($user))->assertRedirect(route('login'));
+
+        $this->assertDatabaseMissing('sessions', ['id' => 'saldirgan-oturumu']);
+        $this->assertDatabaseHas('sessions', ['id' => 'baska-kullanici']);
     }
 
     public function test_baglanti_ikinci_kez_kullanilamaz(): void
