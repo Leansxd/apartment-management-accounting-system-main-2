@@ -18,7 +18,7 @@
             <ul class="divide-y divide-slate-100 text-sm">
                 @foreach ($units as $unit)
                     <li class="flex flex-wrap items-center justify-between gap-2 px-5 py-2.5">
-                        <span><b><x-unit-link :unit="$unit" /></b> <span class="text-slate-500">· <x-member-links :members="$unit->members" empty="Sakin yok" /></span></span>
+                        <span><b><x-unit-link :unit="$unit" /></b>@if ($showMembers) <span class="text-slate-500">· <x-member-links :members="$unit->members" empty="Sakin yok" /></span>@endif</span>
                         <span class="flex gap-1">
                             <a class="btn btn-secondary btn-sm" href="{{ route('site.debts.index', [$apartment, 'unit_id' => $unit->id]) }}">Borçlar</a>
                             <a class="btn btn-secondary btn-sm" href="{{ route('site.collections.index', [$apartment, 'unit_id' => $unit->id]) }}">Tahsilat</a>

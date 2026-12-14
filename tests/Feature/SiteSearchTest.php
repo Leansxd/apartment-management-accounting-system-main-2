@@ -7,6 +7,7 @@ use App\Models\Member;
 use App\Models\Unit;
 use App\Models\User;
 use App\Services\FinanceService;
+use App\Support\SitePermissions;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
@@ -98,5 +99,20 @@ class SiteSearchTest extends TestCase
     public function test_siteye_erisimi_olmayan_arayamaz(): void
     {
         $this->actingAs($this->admin())->get(route('site.search', [$this->site, 'q' => 'Zeynep']))->assertForbidden();
+    }
+
+    public function test_sakinler_modulune_erisimi_olmayan_daire_aramasinda_sakin_adini_gormez(): void
+    {
+        $this->member($this->site, $this->flat);
+        $accountant = $this->admin();
+        $this->site->managers()->attach($accountant->id, ['role' => 'accountant']);
+        $permissions = SitePermissions::matrix($this->site);
+        $permissions['accountant']['members'] = SitePermissions::NONE;
+        $this->site->update(['role_permissions' => $permissions]);
+
+        $this->actingAs($accountant)->get(route('site.search', [$this->site, 'q' => 'A-1']))
+            ->assertOk()->assertSee('A-1')->assertDontSee('Zeynep Kaya');
+        $this->actingAs($accountant)->get(route('site.search', [$this->site, 'q' => 'Zeynep']))
+            ->assertOk()->assertSee('sonuç bulunamadı');
     }
 }
