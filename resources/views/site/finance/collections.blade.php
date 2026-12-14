@@ -45,19 +45,28 @@
                     </div>
 
                     @if ($openDebts->isNotEmpty())
-                        <div class="overflow-x-auto rounded-xl border border-slate-200">
-                            <table class="table">
-                                <thead><tr><th>Vade / Dönem</th><th>Açık borç</th><th class="num">Kalan</th><th>Durum</th><th class="num">Bu ödemeden (₺)</th></tr></thead>
-                                <tbody>@foreach ($openDebts as $d)<tr>
-                                    <td class="whitespace-nowrap">{{ $d->due_date->format('d.m.Y') }}@if ($d->period)<span class="block text-xs text-slate-500">{{ \Carbon\Carbon::createFromFormat('Y-m', $d->period)->locale('tr')->translatedFormat('F Y') }}</span>@endif</td>
-                                    <td class="min-w-48">{{ $d->description }}<span class="block text-xs text-slate-500">{{ \App\Models\Debt::RESPONSIBLES[$d->responsible] ?? 'Daire geneli' }}</span></td>
-                                    <td class="num">{{ tl($d->remaining_amount) }}</td>
-                                    <td><x-debt-status :debt="$d" /></td>
-                                    <td class="num whitespace-nowrap"><input class="input !w-28 !py-1 text-right text-sm" type="number" step="0.01" min="0" max="{{ $d->remaining_amount }}" name="allocations[{{ $d->id }}]" value="{{ old('allocations.'.$d->id) }}" placeholder="otomatik" aria-label="{{ $d->due_date->format('d.m.Y') }} vadeli {{ $d->description }} için ödenecek tutar" data-allocation>
-                                        <button type="button" class="btn btn-secondary btn-sm ml-1" data-fill-allocation="{{ $d->remaining_amount }}">Tamamı</button></td>
-                                </tr>@endforeach</tbody>
-                            </table>
-                            <p class="border-t border-slate-100 px-3 py-2 text-[11px] text-slate-400">Hangi vadenin borcunu kapatmak istiyorsanız tutarını girin veya "Tamamı"na basın; bu borçlar önce kapanır. Kalan ödeme otomatik dağıtılır, artan kısım avansa yazılır.</p>
+                        <div class="rounded-xl border border-slate-200" data-debt-picker>
+                            <div class="flex flex-wrap items-end gap-2 border-b border-slate-100 px-3 py-2">
+                                <div><label class="label" for="pick-until">Vadesi şu tarihe kadar olanlar</label>
+                                    <input class="input !py-1 text-sm" id="pick-until" type="date" value="{{ today()->toDateString() }}" data-pick-until></div>
+                                <button type="button" class="btn btn-secondary btn-sm" data-pick-apply>Seç</button>
+                                <button type="button" class="btn btn-secondary btn-sm" data-pick-clear>Seçimi temizle</button>
+                                <p class="ml-auto text-xs text-slate-500" data-pick-summary>Borç seçilmedi; ödeme en eski vadeden başlayarak dağıtılır.</p>
+                            </div>
+                            <div class="max-h-96 overflow-auto">
+                                <table class="table">
+                                    <thead class="sticky top-0 z-10 bg-[#141416]"><tr><th class="w-8"><span class="sr-only">Seç</span></th><th>Vade / Dönem</th><th>Açık borç</th><th class="num">Kalan</th><th class="num">Bu ödemeden (₺)</th></tr></thead>
+                                    <tbody>@foreach ($openDebts as $d)<tr data-debt-row data-due="{{ $d->due_date->toDateString() }}" data-remaining="{{ $d->remaining_amount }}">
+                                        <td><input type="checkbox" class="h-4 w-4" data-select-debt aria-label="{{ $d->due_date->format('d.m.Y') }} vadeli {{ $d->description }} borcunu seç" @checked((float) old('allocations.'.$d->id) > 0)></td>
+                                        <td class="whitespace-nowrap">{{ $d->due_date->format('d.m.Y') }}@if ($d->period)<span class="block text-xs text-slate-500">{{ \Carbon\Carbon::createFromFormat('Y-m', $d->period)->locale('tr')->translatedFormat('F Y') }}</span>@endif
+                                            <span class="mt-1 block"><x-debt-status :debt="$d" /></span></td>
+                                        <td class="min-w-40">{{ $d->description }}<span class="block text-xs text-slate-500">{{ \App\Models\Debt::RESPONSIBLES[$d->responsible] ?? 'Daire geneli' }}</span></td>
+                                        <td class="num whitespace-nowrap">{{ tl($d->remaining_amount) }}</td>
+                                        <td class="num"><input class="input !w-28 !py-1 text-right text-sm" type="number" step="0.01" min="0" max="{{ $d->remaining_amount }}" name="allocations[{{ $d->id }}]" value="{{ old('allocations.'.$d->id) }}" placeholder="otomatik" aria-label="{{ $d->due_date->format('d.m.Y') }} vadeli {{ $d->description }} için ödenecek tutar" data-allocation></td>
+                                    </tr>@endforeach</tbody>
+                                </table>
+                            </div>
+                            <p class="border-t border-slate-100 px-3 py-2 text-[11px] text-slate-400">Kapatmak istediğiniz vadeleri işaretleyin (kalanın tamamı yazılır) veya tutarı elle girin; bu borçlar önce kapanır. Kalan ödeme en eski vadeden dağıtılır, artan kısım avansa yazılır.</p>
                         </div>
                     @endif
 
@@ -154,18 +163,73 @@
                             summarize();
                         });
 
-                        // "Tamamı": borcun kalanını kutuya yazar; ödeme toplamı seçilenlerden azsa ilk ödeme parçasını büyütür
-                        document.querySelectorAll('[data-fill-allocation]').forEach((button) => button.addEventListener('click', () => {
-                            button.previousElementSibling.value = parseFloat(button.dataset.fillAllocation).toFixed(2);
-                            const selected = [...document.querySelectorAll('[data-allocation]')].reduce((sum, input) => sum + (parseFloat(input.value) || 0), 0);
-                            const total = [...parts.children].reduce((sum, row) => sum + tryOf(row), 0);
-                            const first = parts.firstElementChild;
-                            if (first && selected > total && rateOf(first) > 0) {
+                        // Borç seçimi: işaretlenen borcun kalanı kutuya yazılır; seçilenler ödemeden fazlaysa ilk ödeme parçası büyür
+                        const picker = document.querySelector('[data-debt-picker]');
+                        if (picker) {
+                            const rows = [...picker.querySelectorAll('[data-debt-row]')];
+                            const allocationOf = (row) => row.querySelector('[data-allocation]');
+                            const selectedTotal = () => rows.reduce((sum, row) => sum + (parseFloat(allocationOf(row).value) || 0), 0);
+
+                            // Tek parçalı ödemede tutar seçilen borçların toplamı olur (seçim yoksa tüm açık borç);
+                            // birden çok parçada yalnızca eksik kalan kısım ilk parçaya eklenir
+                            function coverSelection() {
+                                const selected = selectedTotal();
+                                const first = parts.firstElementChild;
+                                if (!first || rateOf(first) <= 0) {
+                                    return;
+                                }
                                 const amount = first.querySelector('[data-part-amount]');
-                                amount.value = ((parseFloat(amount.value) || 0) + (selected - total) / rateOf(first)).toFixed(2);
+                                if (parts.children.length === 1) {
+                                    const target = selected > 0 ? selected : openDebt;
+                                    amount.value = target > 0 ? (target / rateOf(first)).toFixed(2) : '';
+                                    return;
+                                }
+                                const total = [...parts.children].reduce((sum, row) => sum + tryOf(row), 0);
+                                if (selected > total) {
+                                    amount.value = ((parseFloat(amount.value) || 0) + (selected - total) / rateOf(first)).toFixed(2);
+                                }
                             }
-                            summarize();
-                        }));
+
+                            function refreshSummary() {
+                                const chosen = rows.filter((row) => (parseFloat(allocationOf(row).value) || 0) > 0);
+                                rows.forEach((row) => { row.querySelector('[data-select-debt]').checked = chosen.includes(row); });
+                                picker.querySelector('[data-pick-summary]').textContent = chosen.length
+                                    ? chosen.length + ' borç seçildi · ' + tl(selectedTotal())
+                                    : 'Borç seçilmedi; ödeme en eski vadeden başlayarak dağıtılır.';
+                            }
+
+                            function select(row, on) {
+                                allocationOf(row).value = on ? parseFloat(row.dataset.remaining).toFixed(2) : '';
+                            }
+
+                            picker.addEventListener('change', (event) => {
+                                if (event.target.matches('[data-select-debt]')) {
+                                    select(event.target.closest('[data-debt-row]'), event.target.checked);
+                                    coverSelection();
+                                    refreshSummary();
+                                    summarize();
+                                }
+                            });
+                            picker.addEventListener('input', (event) => {
+                                if (event.target.matches('[data-allocation]')) {
+                                    refreshSummary();
+                                }
+                            });
+                            picker.querySelector('[data-pick-apply]').addEventListener('click', () => {
+                                const until = picker.querySelector('[data-pick-until]').value;
+                                rows.forEach((row) => select(row, until !== '' && row.dataset.due <= until));
+                                coverSelection();
+                                refreshSummary();
+                                summarize();
+                            });
+                            picker.querySelector('[data-pick-clear]').addEventListener('click', () => {
+                                rows.forEach((row) => select(row, false));
+                                coverSelection();
+                                refreshSummary();
+                                summarize();
+                            });
+                            refreshSummary();
+                        }
 
                         [...parts.children].forEach((row) => syncCurrency(row, true));
                         summarize();
