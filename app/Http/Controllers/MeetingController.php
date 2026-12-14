@@ -23,7 +23,7 @@ class MeetingController extends Controller
             'meetings' => $apartment->meetings()->withCount('attendances')
                 ->when($request->query('status'), fn ($q, $status) => $q->where('status', $status))
                 ->when($request->query('type'), fn ($q, $type) => $q->where('type', $type))
-                ->orderByDesc('meets_at')->get(),
+                ->orderByDesc('meets_at')->paginate(10)->withQueryString(),
         ]);
     }
 

@@ -39,5 +39,6 @@
                 </tbody>
             </table>
         </div>
+        <div class="no-print px-5 py-3">{{ $meetings->links() }}</div>
     </section>
 </x-layout>
