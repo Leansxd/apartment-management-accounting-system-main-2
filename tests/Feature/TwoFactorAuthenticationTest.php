@@ -261,4 +261,28 @@ class TwoFactorAuthenticationTest extends TestCase
 
         $this->artisan('app:check-production')->expectsOutputToContain('Tüm yöneticiler iki adımlı doğrulamayı açmalı.');
     }
+
+    public function test_mobil_giris_acik_hesapta_kodsuz_token_vermez(): void
+    {
+        $user = $this->adminWithTwoFactor();
+
+        $this->postJson('/api/login', ['email' => $user->email, 'password' => 'password', 'device_name' => 'ios'])
+            ->assertUnprocessable()->assertJsonValidationErrors('code');
+        $this->postJson('/api/login', ['email' => $user->email, 'password' => 'password', 'device_name' => 'ios', 'code' => '000000'])
+            ->assertUnprocessable()->assertJsonValidationErrors('code');
+
+        $this->assertSame(0, $user->tokens()->count());
+    }
+
+    public function test_mobil_giris_dogru_kod_veya_kurtarma_koduyla_token_verir(): void
+    {
+        $user = $this->adminWithTwoFactor();
+
+        $this->postJson('/api/login', ['email' => $user->email, 'password' => 'password', 'device_name' => 'ios', 'code' => $this->currentCode()])
+            ->assertOk()->assertJsonStructure(['token']);
+        $this->postJson('/api/login', ['email' => $user->email, 'password' => 'password', 'device_name' => 'ios', 'code' => self::RECOVERY_CODE])
+            ->assertOk()->assertJsonStructure(['token']);
+
+        $this->assertSame(['FFF000-AAA111'], $user->fresh()->two_factor_recovery_codes);
+    }
 }

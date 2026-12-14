@@ -257,7 +257,7 @@ Muhasebe kuralları (avans mahsubu, tahsilat dağıtımı, mükerrer tahakkuk en
 
 | Uç | Açıklama |
 | --- | --- |
-| `POST /api/register`, `POST /api/login` | `{name?, email, password, device_name}` → `{token, user}` |
+| `POST /api/register`, `POST /api/login` | `{name?, email, password, device_name, code?}` → `{token, user}`. İki adımlı doğrulaması açık hesapta `code` (doğrulama veya kurtarma kodu) zorunludur; yoksa 422 `errors.code` döner. |
 | `GET /api/me` | Profil ve bağlı daireler |
 | `POST /api/redeem-invite` | `{invite_code}` ile daireye bağlanma |
 | `GET /api/sites/{id}/debts`, `/payments`, `/statement` | Sakinin kendi borç, ödeme ve ekstresi |

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\AuditTrail;
+use App\Services\TwoFactorService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
@@ -27,12 +28,14 @@ class AuthController extends Controller
         return response()->json(['token' => $user->createToken($data['device_name'])->plainTextToken, 'user' => $this->profile($user)], 201);
     }
 
-    public function login(Request $request, AuditTrail $audit)
+    /** İki adımlı doğrulaması açık hesap, şifreyle birlikte doğrulama veya kurtarma kodunu (code) da gönderir. */
+    public function login(Request $request, AuditTrail $audit, TwoFactorService $twoFactor)
     {
         $data = $request->validate([
             'email' => ['required', 'email'],
             'password' => ['required', 'string'],
             'device_name' => ['required', 'string', 'max:100'],
+            'code' => ['nullable', 'string', 'max:32'],
         ]);
         $user = User::where('email', $data['email'])->first();
         if (! $user || ! Hash::check($data['password'], $user->password)) {
@@ -40,10 +43,27 @@ class AuthController extends Controller
 
             throw ValidationException::withMessages(['email' => 'E-posta veya şifre hatalı.']);
         }
+        if ($user->hasTwoFactorEnabled()) {
+            $this->verifyTwoFactor($user, (string) preg_replace('/\s+/', '', (string) ($data['code'] ?? '')), $twoFactor, $audit);
+        }
         $user->forceFill(['last_login_at' => now()])->save();
         $audit->logAuthentication('LOGIN', $user, ['channel' => 'api', 'device' => $data['device_name']]);
 
         return response()->json(['token' => $user->createToken($data['device_name'])->plainTextToken, 'user' => $this->profile($user)]);
+    }
+
+    private function verifyTwoFactor(User $user, string $code, TwoFactorService $twoFactor, AuditTrail $audit): void
+    {
+        if ($code === '') {
+            throw ValidationException::withMessages(['code' => 'Doğrulama kodu gerekli.']);
+        }
+        $isRecoveryCode = str_contains($code, '-');
+        $valid = $isRecoveryCode ? $twoFactor->consumeRecoveryCode($user, $code) !== null : $twoFactor->verifyCode($user, $code);
+        if (! $valid) {
+            $audit->logAuthentication('TWO_FACTOR_FAILED', $user, ['channel' => 'api']);
+
+            throw ValidationException::withMessages(['code' => 'Doğrulama kodu hatalı.']);
+        }
     }
 
     public function me(Request $request)
