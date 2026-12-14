@@ -1,5 +1,5 @@
 <x-layout heading="Karar Defteri" :subheading="$apartment->name">
-    <x-slot:actions><button type="button" class="btn btn-primary" onclick="window.print()"><x-icon name="printer" :size="15" />Yazdır / PDF</button></x-slot:actions>
+    <x-slot:actions><x-report.actions :csv="false" print-all /></x-slot:actions>
 
     <x-dash.module-summary :summary="$moduleSummary ?? null" />
 
@@ -45,5 +45,8 @@
             <p class="text-sm text-slate-500">Karar yok.</p>
         @endforelse
     </div>
+    @if ($decisions instanceof \Illuminate\Contracts\Pagination\Paginator)
+        <div class="no-print">{{ $decisions->links() }}</div>
+    @endif
     <x-report.signatures :roles="['Yönetici', 'Yönetim Kurulu Üyesi', 'Yönetim Kurulu Üyesi']" />
 </x-layout>

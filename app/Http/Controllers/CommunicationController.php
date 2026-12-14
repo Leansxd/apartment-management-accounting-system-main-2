@@ -70,7 +70,7 @@ class CommunicationController extends Controller
     {
         return view('site.comm.polls', [
             'apartment' => $apartment,
-            'polls' => $apartment->polls()->with(['options' => fn ($q) => $q->withCount('votes')])->withCount('votes')->latest('id')->get(),
+            'polls' => $apartment->polls()->with(['options' => fn ($q) => $q->withCount('votes')])->withCount('votes')->latest('id')->paginate(10),
             'unitCount' => $apartment->units()->count(),
         ]);
     }
@@ -141,11 +141,14 @@ class CommunicationController extends Controller
 
     public function decisions(Request $request, Apartment $apartment)
     {
+        $decisions = $apartment->decisions()
+            ->when($request->query('q'), fn ($q, $s) => $q->where(fn ($w) => $w->where('subject', 'like', "%{$s}%")->orWhere('decision_no', 'like', "%{$s}%")))
+            ->orderByDesc('decided_on')->orderByDesc('id');
+
         return view('site.comm.decisions', [
             'apartment' => $apartment,
-            'decisions' => $apartment->decisions()
-                ->when($request->query('q'), fn ($q, $s) => $q->where(fn ($w) => $w->where('subject', 'like', "%{$s}%")->orWhere('decision_no', 'like', "%{$s}%")))
-                ->orderByDesc('decided_on')->orderByDesc('id')->get(),
+            // Yazdırma (print=1) karar defterinin tamamını basar; ekranda 10'arlı sayfalanır
+            'decisions' => $request->boolean('print') ? $decisions->get() : $decisions->paginate(10)->withQueryString(),
             'nextNo' => now()->year.'/'.str_pad((string) ($apartment->decisions()->whereYear('decided_on', now()->year)->count() + 1), 3, '0', STR_PAD_LEFT),
         ]);
     }
