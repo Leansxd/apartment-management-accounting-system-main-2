@@ -19,23 +19,23 @@
                         @if ($log->ip_address)<span class="block text-[11px] text-slate-500" title="{{ $log->user_agent }}">{{ $log->ip_address }}</span>@endif
                     </td>
                     @if ($showSite ?? false)<td>{{ $log->apartment?->name ?? '—' }}</td>@endif
-                    <td><span class="badge badge-gray">{{ $log->action }}</span></td>
-                    <td>{{ $log->module }}</td>
-                    <td class="font-mono text-xs">{{ $log->reference }}</td>
+                    <td><span class="badge badge-gray" title="{{ $log->action }}">{{ \App\Support\AuditLabels::action($log->action) }}</span></td>
+                    <td>{{ \App\Support\AuditLabels::module($log->module) }}</td>
+                    <td class="whitespace-nowrap text-xs" title="{{ $log->reference }}">{{ \App\Support\AuditLabels::reference($log->reference) }}</td>
                     <td class="max-w-xl text-xs text-slate-600">
                         @foreach ((array) $log->data as $k => $v)
                             @if ($k === 'changes' && is_array($v))
                                 @foreach ($v as $field => $change)
-                                    <span class="mr-2 inline-block"><b>{{ $field }}:</b> {{ $auditValue($change['old'] ?? null) }} → {{ $auditValue($change['new'] ?? null) }}</span>
+                                    <span class="mr-2 inline-block"><b>{{ \App\Support\AuditLabels::field($field) }}:</b> {{ $auditValue($change['old'] ?? null) }} → {{ $auditValue($change['new'] ?? null) }}</span>
                                 @endforeach
                             @elseif ($k === 'values' && is_array($v))
                                 <details><summary class="cursor-pointer font-medium">{{ count($v) }} alan</summary>
                                     @foreach ($v as $field => $value)
-                                        <span class="mr-2 inline-block"><b>{{ $field }}:</b> {{ $auditValue($value) }}</span>
+                                        <span class="mr-2 inline-block"><b>{{ \App\Support\AuditLabels::field($field) }}:</b> {{ $auditValue($value) }}</span>
                                     @endforeach
                                 </details>
                             @else
-                                <span class="mr-2"><b>{{ $k }}:</b> {{ $auditValue($v) }}</span>
+                                <span class="mr-2"><b>{{ \App\Support\AuditLabels::field($k) }}:</b> {{ $auditValue($v) }}</span>
                             @endif
                         @endforeach
                     </td>
