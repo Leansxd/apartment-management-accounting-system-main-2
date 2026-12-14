@@ -174,4 +174,31 @@ class BudgetComparisonTest extends TestCase
         $this->assertStringContainsString('2025&apos;e göre fark', $xml); // XML kesme işaretini kaçırır
         $this->assertStringContainsString('Karşılaştırma yılları: 2025', $xml);
     }
+
+    public function test_aylik_excel_cikti_aylari_ve_karsilastirma_yilini_icerir(): void
+    {
+        $xml = $this->spreadsheetXml($this->actingAs($this->manager)->get(route('site.budget.index', [$this->site, 'year' => 2026, 'cmp' => 1, 'compare' => [2025], 'format' => 'xlsx', 'part' => 'monthly'])));
+
+        $this->assertStringContainsString('Bütçe Aylık Gelir ve Gider 2026', $xml);
+        $this->assertStringContainsString('Ocak', $xml);
+        $this->assertStringContainsString('Aralık', $xml);
+        $this->assertStringContainsString('Gelir 2025', $xml);
+        $this->assertStringContainsString('TOPLAM', $xml);
+    }
+
+    public function test_yillik_excel_cikti_her_yilin_toplamini_icerir(): void
+    {
+        $xml = $this->spreadsheetXml($this->actingAs($this->manager)->get(route('site.budget.index', [$this->site, 'year' => 2026, 'cmp' => 1, 'compare' => [2025, 2024], 'format' => 'xlsx', 'part' => 'years'])));
+
+        $this->assertStringContainsString('Planlanan gelir', $xml);
+        foreach (['2024', '2025', '2026'] as $year) {
+            $this->assertStringContainsString(">{$year}<", $xml);
+        }
+    }
+
+    public function test_yazdirma_icin_aylik_tablo_sayfada_bulunur(): void
+    {
+        $this->actingAs($this->manager)->get(route('site.budget.index', [$this->site, 'year' => 2026]))
+            ->assertSee('print-only mt-3', false)->assertSee('Gelir 2026');
+    }
 }
