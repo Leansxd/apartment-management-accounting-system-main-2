@@ -192,4 +192,17 @@ class AccountingReportPagesTest extends TestCase
     {
         $this->actingAs($this->admin())->get(route('site.accounting.balance-sheet', [$this->site, 'format' => 'xlsx']))->assertForbidden();
     }
+
+    public function test_yevmiye_yazdirmasi_tum_kayitlari_basar(): void
+    {
+        foreach (range(1, 6) as $n) {
+            $this->finance->accrue($this->flat, ['description' => "Ek borç {$n}", 'amount' => 1000, 'due_date' => today()->toDateString()]);
+        }
+        $this->actingAs($this->manager);
+
+        $this->get(route('site.ledger', $this->site))->assertOk()->assertDontSee('Ocak aidatı')
+            ->assertSee(e(route('site.ledger', [$this->site, 'print' => 1])), false);
+        $this->get(route('site.ledger', [$this->site, 'print' => 1]))->assertOk()->assertSee('Ocak aidatı')->assertSee('Ek borç 6')
+            ->assertSee('window.print()', false);
+    }
 }

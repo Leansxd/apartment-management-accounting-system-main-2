@@ -403,7 +403,10 @@ class FinanceController extends Controller
 
         return view('site.finance.ledger', [
             'apartment' => $apartment,
-            'entries' => (clone $filtered)->latest('id')->paginate(10)->withQueryString(),
+            // Yazdırma (print=1) tüm kayıtları basar; ekranda 10'arlı sayfalanır
+            'entries' => $request->boolean('print')
+                ? (clone $filtered)->latest('id')->get()
+                : (clone $filtered)->latest('id')->paginate(10)->withQueryString(),
             'accounts' => $apartment->ledgerEntries()->distinct()->orderBy('account_name')->pluck('account_name', 'account_name')->all(),
             'totals' => (clone $filtered)->selectRaw('COALESCE(SUM(debit),0) debit, COALESCE(SUM(credit),0) credit, COUNT(*) cnt')->first(),
             'categories' => $apartment->categories()->orderBy('type')->orderBy('name')->get(),

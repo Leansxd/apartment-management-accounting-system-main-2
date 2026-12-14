@@ -1,5 +1,5 @@
 <x-layout heading="Yevmiye Defteri" subheading="Çift taraflı muhasebe kayıtları (yalnızca eklenir, değiştirilemez)">
-    <x-slot:actions><x-report.actions /></x-slot:actions>
+    <x-slot:actions><x-report.actions print-all /></x-slot:actions>
 
     <x-report.toolbar :range="true" :from="request('from')" :to="request('to')" :keep="['account_id' => request('account_id')]">
         <div><label class="label" for="account">Hesap</label>
@@ -80,7 +80,9 @@
                 </tbody>
             </table>
         </div>
-        <div class="no-print px-5 py-3">{{ $entries->links() }}</div>
+        @if ($entries instanceof \Illuminate\Contracts\Pagination\Paginator)
+            <div class="no-print px-5 py-3">{{ $entries->links() }}</div>
+        @endif
     </section>
     <x-report.signatures />
 </x-layout>
