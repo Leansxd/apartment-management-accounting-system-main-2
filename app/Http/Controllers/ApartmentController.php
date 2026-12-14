@@ -8,6 +8,7 @@ use App\Services\AuditTrail;
 use App\Services\FinanceService;
 use App\Services\ModuleStatsService;
 use App\Services\YearEndService;
+use App\Support\AuditLabels;
 use App\Support\SitePermissions;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -198,9 +199,10 @@ class ApartmentController extends Controller
                 ->when($request->integer('user_id'), fn ($q, $user) => $q->where('user_id', $user))
                 ->when($this->dateQuery($request, 'from'), fn ($q, $date) => $q->whereDate('created_at', '>=', $date))
                 ->when($this->dateQuery($request, 'to'), fn ($q, $date) => $q->whereDate('created_at', '<=', $date))
-                ->when($request->query('q'), fn ($q, $s) => $q->where(fn ($w) => $w->where('action', 'like', "%{$s}%")->orWhere('reference', 'like', "%{$s}%")))
+                ->when($request->query('q'), fn ($q, $s) => $q->where(fn ($w) => $w->where('action', 'like', "%{$s}%")->orWhere('reference', 'like', "%{$s}%")
+                    ->orWhereIn('action', AuditLabels::actionsMatching($s))))
                 ->latest('id')->paginate(10)->withQueryString(),
-            'modules' => $apartment->auditLogs()->distinct()->orderBy('module')->pluck('module', 'module')->all(),
+            'modules' => $apartment->auditLogs()->distinct()->orderBy('module')->pluck('module')->mapWithKeys(fn (string $module) => [$module => AuditLabels::module($module)])->all(),
             'users' => User::whereIn('id', $apartment->auditLogs()->whereNotNull('user_id')->select('user_id'))->orderBy('name')->pluck('name', 'id')->all(),
         ]);
     }
