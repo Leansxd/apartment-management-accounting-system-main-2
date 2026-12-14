@@ -65,5 +65,6 @@
         @empty
             <p class="text-sm text-slate-500">Sayaç tanımlı değil.</p>
         @endforelse
+        {{ $meters->links() }}
     </div>
 </x-layout>

@@ -1,7 +1,7 @@
 <x-layout heading="Stok / Envanter" :subheading="$apartment->name">
     <x-dash.module-summary :summary="$moduleSummary ?? null" />
 
-    @php $low = $items->filter->isLow(); @endphp
+    @php $low = $lowItems; @endphp
     @if ($low->isNotEmpty())
         <div role="status" class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
             Kritik stok seviyesinde: {{ $low->pluck('name')->implode(', ') }}
@@ -63,5 +63,6 @@
                 </tbody>
             </table>
         </div>
+        <div class="no-print px-5 py-3">{{ $items->links() }}</div>
     </section>
 </x-layout>

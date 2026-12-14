@@ -82,7 +82,7 @@ class OperationsController extends Controller
             'staff' => $apartment->staff()->withCount(['tasks' => fn ($q) => $q->where('status', '!=', 'completed')])
                 ->when($request->query('role'), fn ($q, $role) => $q->where('role', $role))
                 ->when($request->query('q'), fn ($q, $s) => $q->where(fn ($w) => $w->where('name', 'like', "%{$s}%")->orWhere('phone', 'like', "%{$s}%")))
-                ->orderBy('name')->get(),
+                ->orderBy('name')->paginate(10)->withQueryString(),
         ]);
     }
 
@@ -129,7 +129,8 @@ class OperationsController extends Controller
             'items' => $apartment->inventoryItems()
                 ->when($request->query('category'), fn ($q, $category) => $q->where('category', $category))
                 ->when($request->boolean('low'), fn ($q) => $q->whereColumn('quantity', '<=', 'min_stock'))
-                ->orderBy('category')->orderBy('name')->get(),
+                ->orderBy('category')->orderBy('name')->paginate(10)->withQueryString(),
+            'lowItems' => $apartment->inventoryItems()->whereColumn('quantity', '<=', 'min_stock')->orderBy('name')->get(),
         ]);
     }
 
@@ -193,7 +194,7 @@ class OperationsController extends Controller
             'apartment' => $apartment,
             'meters' => $apartment->meters()->with(['unit.block', 'readings' => fn ($q) => $q->latest('read_on')->limit(6)])
                 ->when($request->query('type'), fn ($q, $type) => $q->where('type', $type))
-                ->orderBy('type')->orderBy('name')->get(),
+                ->orderBy('type')->orderBy('name')->paginate(10)->withQueryString(),
             'units' => $apartment->units()->with('block')->get()->sortBy(fn ($u) => [$u->block?->name, (int) $u->unit_no]),
         ]);
     }
