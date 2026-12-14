@@ -103,6 +103,10 @@ class ExpenseController extends Controller
             $finance->assertPeriodOpen($apartment, $expense->created_at);
             DB::transaction(function () use ($apartment, $expense, $data, $finance, $request) {
                 $expense->fill($data);
+                // Onay, onaylanan tutar ve firma içindir; bunlar değişince gider yeniden onaya düşer
+                if ($expense->authorized_at && $expense->isDirty(['total_amount', 'vendor_id'])) {
+                    $expense->forceFill(['authorized_by' => null, 'authorized_at' => null]);
+                }
                 if ($expense->isDirty()) {
                     $changes = collect($expense->getDirty())->map(fn ($value, $field) => ['old' => $expense->getRawOriginal($field), 'new' => $value])->all();
                     $expense->save();

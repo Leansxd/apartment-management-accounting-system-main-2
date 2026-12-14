@@ -96,6 +96,32 @@ class ExpenseAuthorizationTest extends TestCase
         $this->assertNull($expense->fresh()->authorized_at);
     }
 
+    public function test_onaylanan_giderin_tutari_degisince_yeniden_onay_ister(): void
+    {
+        $expense = $this->expense(8000);
+        $this->finance->authorizeExpense($expense, $this->secondManager);
+
+        $this->actingAs($this->owner)->put(route('site.expenses.update', [$this->site, $expense]), [
+            'amount' => 900000, 'vat_rate' => 0, 'description' => 'Çatı tamiri',
+        ])->assertSessionHas('status');
+
+        $this->assertNull($expense->fresh()->authorized_at);
+        $this->expectException(FinanceException::class);
+        $this->finance->payExpense($expense->fresh(), $this->box, null, $this->owner);
+    }
+
+    public function test_onaylanan_giderin_yalnizca_aciklamasi_degisince_onay_korunur(): void
+    {
+        $expense = $this->expense(8000);
+        $this->finance->authorizeExpense($expense, $this->secondManager);
+
+        $this->actingAs($this->owner)->put(route('site.expenses.update', [$this->site, $expense]), [
+            'amount' => 8000, 'vat_rate' => 0, 'description' => 'Çatı tamiri (kuzey)',
+        ])->assertSessionHas('status');
+
+        $this->assertNotNull($expense->fresh()->authorized_at);
+    }
+
     public function test_sinir_ayarlardan_kaydedilir_ve_sifir_kapatir(): void
     {
         $this->actingAs($this->owner)->put(route('site.settings.update', $this->site), [
