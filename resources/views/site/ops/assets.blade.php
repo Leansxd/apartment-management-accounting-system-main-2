@@ -55,5 +55,6 @@
                 </tbody>
             </table>
         </div>
+        <div class="no-print px-5 py-3">{{ $assets->links() }}</div>
     </section>
 </x-layout>

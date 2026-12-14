@@ -14,9 +14,10 @@ class AssetController extends Controller
     {
         $assets = $apartment->assets()->with('vendor')
             ->when($request->query('category'), fn ($q, $category) => $q->where('category', $category))
-            ->when(in_array($request->query('status'), ['active', 'disposed'], true), fn ($q) => $q->where('status', $request->query('status')))
-            ->orderByRaw("CASE status WHEN 'active' THEN 0 ELSE 1 END")->orderBy('name')->get();
-        $active = $assets->where('status', 'active');
+            ->when(in_array($request->query('status'), ['active', 'disposed'], true), fn ($q) => $q->where('status', $request->query('status')));
+        // Maliyet ve amortisman toplamları yalnızca ekrandaki sayfadan değil, filtreye uyan tüm aktif demirbaşlardan hesaplanır
+        $active = (clone $assets)->where('status', 'active')->get();
+        $assets = $assets->orderByRaw("CASE status WHEN 'active' THEN 0 ELSE 1 END")->orderBy('name')->paginate(10)->withQueryString();
 
         return view('site.ops.assets', [
             'apartment' => $apartment,
