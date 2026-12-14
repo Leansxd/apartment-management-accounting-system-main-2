@@ -193,7 +193,7 @@ class ExpenseController extends Controller
             'apartment' => $apartment,
             'vendors' => $apartment->vendors()->where('is_active', true)->orderBy('name')
                 ->when($request->query('q'), fn ($q, $s) => $q->where('name', 'like', "%{$s}%"))
-                ->withSum('expenses as paid_total', 'paid_amount')->get(),
+                ->withSum('expenses as paid_total', 'paid_amount')->paginate(10)->withQueryString(),
         ]);
     }
 

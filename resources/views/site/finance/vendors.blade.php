@@ -42,5 +42,6 @@
                 </tbody>
             </table>
         </div>
+        <div class="no-print px-5 py-3">{{ $vendors->links() }}</div>
     </section>
 </x-layout>
