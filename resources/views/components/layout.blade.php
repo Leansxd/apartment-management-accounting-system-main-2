@@ -372,7 +372,7 @@
     <main class="min-w-0">
         <div class="print-full mx-auto max-w-[1600px] space-y-4 px-5 pb-10 pt-2 sm:px-8" data-stagger-root>
             @if ($heading)
-                <div class="reveal-up flex flex-wrap items-center justify-between gap-4 pb-1" style="--stagger: 0" data-page-heading>
+                <div class="reveal-up relative z-30 flex flex-wrap items-center justify-between gap-4 pb-1" style="--stagger: 0" data-page-heading>
                     <div>
                         <h1 class="text-[24px] font-bold leading-tight tracking-tight text-white">{{ $heading }}</h1>
                         <p class="mt-1 text-[13px] text-[#71717a]">{{ $subheading ?? 'Tahakkuk eden gelirleri, tahsilatları ve bekleyen bakiyeleri takip edin.' }}</p>
