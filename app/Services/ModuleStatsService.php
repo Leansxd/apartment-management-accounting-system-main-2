@@ -14,6 +14,7 @@ use App\Models\Task;
 use App\Models\Ticket;
 use App\Models\Unit;
 use App\Models\User;
+use App\Support\AuditLabels;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
@@ -275,8 +276,10 @@ class ModuleStatsService
             $this->metric('Son 30 gün', $this->number($logs()->where('created_at', '>=', now()->subDays(30))->count())),
             $this->metric('İşlem yapan kullanıcı', $this->number($logs()->whereNotNull('user_id')->distinct()->count('user_id'))),
         ], [
-            $this->bars('Modüle göre işlem', $logs()->groupBy('module')->selectRaw('module, COUNT(*) total')->pluck('total', 'module'), 'count'),
-            $this->bars('En sık işlemler', $logs()->groupBy('action')->selectRaw('action, COUNT(*) total')->pluck('total', 'action'), 'count'),
+            $this->bars('Modüle göre işlem', $logs()->groupBy('module')->selectRaw('module, COUNT(*) total')->pluck('total', 'module')
+                ->mapWithKeys(fn ($total, $module) => [AuditLabels::module($module) => $total]), 'count'),
+            $this->bars('En sık işlemler', $logs()->groupBy('action')->selectRaw('action, COUNT(*) total')->pluck('total', 'action')
+                ->mapWithKeys(fn ($total, $action) => [AuditLabels::action($action) => $total]), 'count'),
         ]);
     }
 
