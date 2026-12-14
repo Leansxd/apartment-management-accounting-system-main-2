@@ -1,7 +1,15 @@
 <x-layout :heading="'Bütçe '.$year" :subheading="$apartment->name.' · planlanan ve gerçekleşen'">
     <x-slot:actions>
         <form method="POST" action="{{ route('site.budget.copy', $apartment) }}" class="no-print">@csrf<input type="hidden" name="year" value="{{ $year }}"><button class="btn btn-secondary" title="{{ $year - 1 }} bütçesindeki tutarları {{ $year }} yılına aktarır; girilmiş kalemlerin üzerine yazmaz">Önceki yılı kopyala</button></form>
-        <x-report.actions />
+        <details class="dropdown no-print relative">
+            <summary class="btn btn-secondary"><x-icon name="download" :size="15" />Excel'e aktar<x-icon name="chevron-down" :size="14" /></summary>
+            <div class="absolute right-0 top-full z-40 mt-1.5 w-60 rounded-2xl border border-[#242428] bg-[#141416] p-1.5 shadow-2xl">
+                <a class="drop-item" href="{{ request()->fullUrlWithQuery(['format' => 'xlsx', 'part' => null]) }}">Kategori bazında bütçe</a>
+                <a class="drop-item" href="{{ request()->fullUrlWithQuery(['format' => 'xlsx', 'part' => 'monthly']) }}">Aylık gelir ve gider</a>
+                @if ($compare)<a class="drop-item" href="{{ request()->fullUrlWithQuery(['format' => 'xlsx', 'part' => 'years']) }}">Yıllara göre özet</a>@endif
+            </div>
+        </details>
+        <x-report.actions :csv="false" />
     </x-slot:actions>
 
     <x-report.toolbar>
@@ -134,6 +142,18 @@
                 $busiest = collect($monthly['expense'])->sortDesc()->keys()->first();
             @endphp
             <x-dash.series-chart :series="$series" :columns="$monthColumns" :colors="$colors" />
+            {{-- Yazdırırken grafiğin rakamları da çıksın --}}
+            <div class="print-only mt-3">
+                <table class="table">
+                    <thead><tr><th>Ay</th><th class="num">Gelir {{ $year }}</th><th class="num">Gider {{ $year }}</th><th class="num">Net</th>@if ($previousMonthly)<th class="num">Gelir {{ $compare[0] }}</th><th class="num">Gider {{ $compare[0] }}</th>@endif</tr></thead>
+                    <tbody>
+                        @foreach (range(1, 12) as $m)
+                            <tr><td>{{ $monthNames[$m - 1] }}</td><td class="num">{{ tl($monthly['income'][$m]) }}</td><td class="num">{{ tl($monthly['expense'][$m]) }}</td><td class="num">{{ tl($monthly['income'][$m] - $monthly['expense'][$m]) }}</td>@if ($previousMonthly)<td class="num">{{ tl($previousMonthly['income'][$m]) }}</td><td class="num">{{ tl($previousMonthly['expense'][$m]) }}</td>@endif</tr>
+                        @endforeach
+                    </tbody>
+                    <tfoot><tr class="font-semibold"><td>TOPLAM</td><td class="num">{{ tl(array_sum($monthly['income'])) }}</td><td class="num">{{ tl(array_sum($monthly['expense'])) }}</td><td class="num">{{ tl(array_sum($monthly['income']) - array_sum($monthly['expense'])) }}</td>@if ($previousMonthly)<td class="num">{{ tl(array_sum($previousMonthly['income'])) }}</td><td class="num">{{ tl(array_sum($previousMonthly['expense'])) }}</td>@endif</tr></tfoot>
+                </table>
+            </div>
             @if (array_sum($monthly['expense']) > 0)
                 <p class="mt-3 text-xs text-slate-500">En yüksek gider {{ $monthNames[$busiest - 1] }} ayında: {{ tl($monthly['expense'][$busiest]) }}. Aylık ortalama gider {{ tl(array_sum($monthly['expense']) / ($isOngoing ? max(1, now()->month) : 12)) }}.</p>
             @endif
