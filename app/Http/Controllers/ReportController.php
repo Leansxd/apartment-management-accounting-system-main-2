@@ -10,6 +10,8 @@ use App\Services\ReportService;
 use App\Support\Money;
 use App\Support\SpreadsheetExport;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Collection;
 
 /**
@@ -26,6 +28,9 @@ class ReportController extends Controller
         'overdue' => ['Vadesi Geçmiş Borçlar', 'Tahsilat ve Borç', 'Vadesi geçen borçlar ve gecikme günleri'],
         'receipts' => ['Tahsilat Makbuzları', 'Tahsilat ve Borç', 'Makbuz numaralarıyla tüm tahsilatlar'],
     ] + ModuleReportService::TYPES;
+
+    /** Ekranda bir sayfada gösterilen satır */
+    public const PER_PAGE = 10;
 
     /** Tarih aralığı filtresi gösterilen raporlar */
     public const DATED = ['debts', 'overdue', 'receipts', ...ModuleReportService::DATED];
@@ -52,9 +57,17 @@ class ReportController extends Controller
                 ['title' => $title, 'period' => $this->periodLabel($from, $to), 'document_no' => $documentNo]);
         }
 
-        return view('site.reports.show', compact('apartment', 'type', 'title', 'columns', 'rows', 'totals', 'from', 'to', 'blockId', 'documentNo') + [
+        // Ekranda sayfa sayfa gösterilir; yazdırma (print=1) ve Excel her zaman tüm kayıtları verir
+        $print = $request->boolean('print');
+        $total = $rows->count();
+        if (! $print) {
+            $page = Paginator::resolveCurrentPage();
+            $rows = new LengthAwarePaginator($rows->forPage($page, self::PER_PAGE)->values(), $total, self::PER_PAGE, $page,
+                ['path' => $request->url(), 'query' => $request->query()]);
+        }
+
+        return view('site.reports.show', compact('apartment', 'type', 'title', 'columns', 'rows', 'totals', 'from', 'to', 'blockId', 'documentNo', 'print', 'total') + [
             'blocks' => $apartment->blocks()->orderBy('name')->get(),
-            'print' => $request->boolean('print'),
         ]);
     }
 

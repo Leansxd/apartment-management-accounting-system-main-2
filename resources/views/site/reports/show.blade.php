@@ -1,8 +1,13 @@
 <x-layout :heading="$title" :subheading="$apartment->name">
     <x-slot:actions>
         <a class="btn btn-secondary" href="{{ route('site.reports.index', $apartment) }}">← Raporlar</a>
-        <a class="btn btn-secondary" href="{{ request()->fullUrlWithQuery(['format' => 'xlsx']) }}"><x-icon name="download" :size="15" />Excel'e aktar</a>
-        <button type="button" class="btn btn-primary" onclick="window.print()">Yazdır / PDF</button>
+        <a class="btn btn-secondary" href="{{ request()->fullUrlWithQuery(['format' => 'xlsx', 'page' => null, 'print' => null]) }}"><x-icon name="download" :size="15" />Excel'e aktar</a>
+        @if ($print)
+            <button type="button" class="btn btn-primary" onclick="window.print()"><x-icon name="printer" :size="15" />Yazdır / PDF</button>
+        @else
+            {{-- Yazdırma tüm kayıtları içeren sayfayı yeni sekmede açar ve yazdırma penceresini başlatır --}}
+            <a class="btn btn-primary" href="{{ request()->fullUrlWithQuery(['print' => 1, 'page' => null]) }}" target="_blank" rel="noopener"><x-icon name="printer" :size="15" />Yazdır / PDF</a>
+        @endif
     </x-slot:actions>
 
     <form method="GET" class="no-print card card-body flex flex-wrap items-end gap-3">
@@ -47,7 +52,13 @@
                 </tbody>
             </table>
         </div>
-        <p class="card-body text-xs text-slate-400">{{ $rows->count() }} kayıt</p>
+        @if ($rows instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator && $rows->hasPages())
+            <div class="card-body no-print border-t border-slate-100">{{ $rows->links() }}</div>
+        @endif
+        <p class="card-body text-xs text-slate-400">{{ $total }} kayıt @if ($totals && ! $print && $rows->hasPages())· toplam satırı tüm kayıtları kapsar @endif</p>
     </section>
+    @if ($print)
+        <script>window.addEventListener('load', () => window.print());</script>
+    @endif
     <x-report.signatures :roles="$type === 'hazirun' ? ['Toplantı Başkanı', 'Yazman', 'Oy Toplayıcı'] : ['Düzenleyen', 'Yönetici', 'Denetim Kurulu']" />
 </x-layout>
